@@ -21,18 +21,28 @@ export type FaceBox = z.infer<typeof facesResponse>['faces'][number];
  */
 @Injectable()
 export class FaceVerifierService {
-  private readonly url: string;
+  private readonly base: string | undefined;
 
   constructor(config: ConfigService<Env, true>) {
-    this.url = new URL(
-      '/similarity',
-      config.get('FACE_SERVICE_URL', { infer: true }),
-    ).toString();
+    this.base = config.get('FACE_SERVICE_URL', { infer: true });
+  }
+
+  /** Whether a face service is set (FACE_SERVICE_URL). */
+  get configured(): boolean {
+    return Boolean(this.base);
+  }
+
+  private endpoint(path: string): string {
+    if (!this.base)
+      throw new ServiceUnavailableException(
+        'Face service is not configured (FACE_SERVICE_URL)',
+      );
+    return new URL(path, this.base).toString();
   }
 
   /** Every face in the image as a box in fractions of the image ([x1, y1, x2, y2]), largest first. */
   async detect(image: ImageInput): Promise<FaceBox[]> {
-    const response = await fetch(new URL('/faces', this.url), {
+    const response = await fetch(this.endpoint('/faces'), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ image: image.data.toString('base64') }),
@@ -49,7 +59,7 @@ export class FaceVerifierService {
     reference: ImageInput,
     candidate: ImageInput,
   ): Promise<number | null> {
-    const response = await fetch(this.url, {
+    const response = await fetch(this.endpoint('/similarity'), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({

@@ -11,6 +11,12 @@ export const envSchema = z.object({
     .enum(['development', 'test', 'production'])
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
+  /**
+   * Which parts of the app start. "full": everything. "creations": only poster creation (POST /v1/creations), template
+   * search, the catalog and the studio page; no Drizzle database, Drive, library, posters or evaluations, and two queue
+   * workers instead of six.
+   */
+  APP_PROFILE: z.enum(['full', 'creations']).default('full'),
   CORS_ORIGINS: z
     .string()
     .default('')
@@ -28,15 +34,22 @@ export const envSchema = z.object({
    * Optional so the rest of the app starts without them; the catalog flows refuse to run until set.
    */
   SUPABASE_URL: z.preprocess(emptyAsMissing, z.url().optional()),
-  SUPABASE_SERVICE_ROLE_KEY: z.preprocess(emptyAsMissing, z.string().min(1).optional()),
-  SUPABASE_MEDIA_BUCKET: z.preprocess(emptyAsMissing, z.string().min(1).default('media')),
+  SUPABASE_SERVICE_ROLE_KEY: z.preprocess(
+    emptyAsMissing,
+    z.string().min(1).optional(),
+  ),
+  SUPABASE_MEDIA_BUCKET: z.preprocess(
+    emptyAsMissing,
+    z.string().min(1).default('media'),
+  ),
   /** Pooled connection (port 6543) used by the app. */
   SUPABASE_DATABASE_URL: z.preprocess(emptyAsMissing, z.url().optional()),
   /** Direct or session connection (port 5432) used by `prisma migrate`. */
   SUPABASE_DIRECT_URL: z.preprocess(emptyAsMissing, z.url().optional()),
   REDIS_URL: z.url(),
   STORAGE_ROOT: z.string().default('storage'),
-  FACE_SERVICE_URL: z.url(),
+  /** The face-service sidecar. Optional: without it face checks and detection are skipped (logged as warnings). */
+  FACE_SERVICE_URL: z.preprocess(emptyAsMissing, z.url().optional()),
 
   GOOGLE_GENERATIVE_AI_API_KEY: z.string().min(1),
   OPENAI_API_KEY: z.string().min(1),

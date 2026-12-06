@@ -17,16 +17,18 @@ const facesResponse = z.object({
 /** Face boxes from the face-service sidecar (InsightFace detector): exact where a vision model's boxes are rough. */
 @Injectable()
 export class FaceDetectorService {
-  private readonly url: string;
+  private readonly url: string | undefined;
 
   constructor(config: ConfigService<Env, true>) {
-    this.url = new URL(
-      '/faces',
-      config.get('FACE_SERVICE_URL', { infer: true }),
-    ).toString();
+    const base = config.get('FACE_SERVICE_URL', { infer: true });
+    this.url = base ? new URL('/faces', base).toString() : undefined;
   }
 
   async detect(image: ImageInput): Promise<Measurements['faces']> {
+    if (!this.url)
+      throw new ServiceUnavailableException(
+        'Face service is not configured (FACE_SERVICE_URL)',
+      );
     const response = await fetch(this.url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

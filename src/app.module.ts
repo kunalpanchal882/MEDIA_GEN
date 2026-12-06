@@ -13,6 +13,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { DriveModule } from './drive/drive.module.js';
 import { EvaluationsModule } from './evaluations/evaluations.module.js';
 import { HealthModule } from './health/health.module.js';
+import { LivenessModule } from './health/liveness.module.js';
 import { LibraryModule } from './library/library.module.js';
 import { PlaygroundModule } from './playground/playground.module.js';
 import { PostersModule } from './posters/posters.module.js';
@@ -20,13 +21,33 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { SupabaseModule } from './supabase/supabase.module.js';
 import { TemplatesModule } from './templates/templates.module.js';
 
+/**
+ * The feature modules for APP_PROFILE (read after ConfigModule.forRoot has loaded .env). "creations" runs only poster
+ * creation, template search, the catalog and the studio page: no Drizzle database and two queue workers.
+ */
+function profileModules() {
+  if (process.env.APP_PROFILE === 'creations')
+    return [LivenessModule, CatalogModule, TemplatesModule, CreationsModule];
+  return [
+    DatabaseModule,
+    CatalogModule,
+    HealthModule,
+    LibraryModule,
+    DriveModule,
+    AssetsModule,
+    PostersModule,
+    EvaluationsModule,
+    PlaygroundModule,
+    TemplatesModule,
+    CreationsModule,
+  ];
+}
+
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validationSchema: envSchema }),
-    DatabaseModule,
     PrismaModule,
     SupabaseModule,
-    CatalogModule,
     BullModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => {
@@ -54,15 +75,7 @@ import { TemplatesModule } from './templates/templates.module.js';
       }),
     }),
     ThrottlerModule.forRoot({ throttlers: [{ ttl: 60_000, limit: 100 }] }),
-    HealthModule,
-    LibraryModule,
-    DriveModule,
-    AssetsModule,
-    PostersModule,
-    EvaluationsModule,
-    PlaygroundModule,
-    TemplatesModule,
-    CreationsModule,
+    ...profileModules(),
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
