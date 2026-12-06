@@ -1,0 +1,316 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "46b90ccf-2aa2-4b6a-8f6b-7fa6a00340ee",
+  "prevIds": [
+    "8fe04114-7d9e-49df-889e-074f5270d81a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "design_extractions",
+        "analysis"
+      ],
+      "writes": [
+        "s|col|public.design_extractions.analysis",
+        "n|col|public.design_extractions.analysis",
+        "e|col|public.design_extractions.analysis"
+      ],
+      "reads": [
+        "n|tbl|public.design_extractions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "design_extractions",
+        "confidence"
+      ],
+      "writes": [
+        "s|col|public.design_extractions.confidence",
+        "n|col|public.design_extractions.confidence",
+        "e|col|public.design_extractions.confidence"
+      ],
+      "reads": [
+        "n|tbl|public.design_extractions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "design_extractions",
+        "needs_review"
+      ],
+      "writes": [
+        "s|col|public.design_extractions.needs_review",
+        "n|col|public.design_extractions.needs_review",
+        "e|col|public.design_extractions.needs_review"
+      ],
+      "reads": [
+        "n|tbl|public.design_extractions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "design_extractions",
+        "poster_type"
+      ],
+      "writes": [
+        "s|col|public.design_extractions.poster_type",
+        "n|col|public.design_extractions.poster_type",
+        "e|col|public.design_extractions.poster_type"
+      ],
+      "reads": [
+        "n|tbl|public.design_extractions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "extraction_status"
+      ],
+      "writes": [
+        "s|enum|public.extraction_status",
+        "n|enum|public.extraction_status",
+        "e|enum|public.extraction_status",
+        "n|type|public.extraction_status",
+        "s|colprop|public.design_extractions.status.type",
+        "s|colprop|public.design_extractions.status.default"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|tbl|public.design_extractions",
+        "n|sch|public",
+        "n|col|public.design_extractions.status"
+      ],
+      "sqlHash": "8c8f496594e18943"
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "design_extractions",
+        "layout"
+      ],
+      "writes": [
+        "s|col|public.design_extractions.layout",
+        "n|col|public.design_extractions.layout",
+        "e|col|public.design_extractions.layout"
+      ],
+      "reads": [
+        "n|tbl|public.design_extractions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "design_extractions",
+        "quality"
+      ],
+      "writes": [
+        "s|col|public.design_extractions.quality",
+        "n|col|public.design_extractions.quality",
+        "e|col|public.design_extractions.quality"
+      ],
+      "reads": [
+        "n|tbl|public.design_extractions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "design_extractions",
+        "event_type"
+      ],
+      "writes": [
+        "s|col|public.design_extractions.event_type",
+        "n|col|public.design_extractions.event_type",
+        "e|col|public.design_extractions.event_type"
+      ],
+      "reads": [
+        "n|tbl|public.design_extractions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "design_extractions",
+        "design_extractions_filter_idx"
+      ],
+      "writes": [
+        "s|idx|public.design_extractions_filter_idx",
+        "n|idx|public.design_extractions_filter_idx",
+        "e|idx|public.design_extractions_filter_idx",
+        "n|rel|public.design_extractions_filter_idx"
+      ],
+      "reads": [
+        "n|tbl|public.design_extractions",
+        "n|sch|public",
+        "n|col|public.design_extractions.version",
+        "n|col|public.design_extractions.status",
+        "n|col|public.design_extractions.poster_type",
+        "n|col|public.design_extractions.language",
+        "n|col|public.design_extractions.aspect"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "design_extractions",
+        "name": "analysis",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "design_extractions",
+        "name": "confidence",
+        "type": "real",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "design_extractions",
+        "name": "needs_review",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "design_extractions",
+        "name": "poster_type",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"design_extractions\",\"layout\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"design_extractions\",\"quality\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"design_extractions\",\"event_type\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"extraction_status\"]",
+      "set": {
+        "values": [
+          "pending",
+          "ready",
+          "failed"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"design_extractions_filter_idx\"]",
+      "set": {
+        "columns": [
+          {
+            "value": "version",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "status",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "poster_type",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "language",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "aspect",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ]
+      }
+    }
+  ]
+}

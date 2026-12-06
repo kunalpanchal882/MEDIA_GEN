@@ -1,0 +1,1672 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Catalog</title>
+    <style>
+      :root {
+        --bg: #f6f6f4;
+        --card: #fff;
+        --fg: #1c1c1e;
+        --mute: #6c6c70;
+        --line: #e2e2de;
+        --accent: #d9480f;
+        --ok: #2b8a3e;
+        --bad: #c92a2a;
+        --warn: #e67700;
+        --info: #1c7ed6;
+        --chip: #f1f1ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141415;
+          --card: #1d1d1f;
+          --fg: #ececee;
+          --mute: #9a9aa0;
+          --line: #2e2e31;
+          --chip: #2a2a2d;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          14px/1.5 system-ui,
+          'Segoe UI',
+          'Nirmala UI',
+          sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      .bar {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+      }
+      .bar h1 {
+        font-size: 16px;
+        margin: 0;
+        font-weight: 650;
+      }
+      .bar .links {
+        margin-left: auto;
+        color: var(--mute);
+        font-size: 13px;
+      }
+      .bar .links a {
+        color: inherit;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+      }
+      .tab {
+        border: 0;
+        background: none;
+        color: var(--mute);
+        font: inherit;
+        font-weight: 550;
+        padding: 8px 14px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .tab.on {
+        background: var(--card);
+        color: var(--fg);
+        box-shadow: 0 0 0 1px var(--line);
+      }
+      main {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 20px 24px 60px;
+      }
+      section[hidden] {
+        display: none;
+      }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      .panel h2 {
+        font-size: 15px;
+        margin: 0 0 4px;
+      }
+      .hint {
+        color: var(--mute);
+        font-size: 13px;
+        margin: 0 0 12px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: end;
+      }
+      label.field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--mute);
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+      }
+      input[type='text'],
+      input[type='number'],
+      input[type='search'],
+      select {
+        padding: 7px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--fg);
+        min-width: 0;
+      }
+      button {
+        padding: 7px 14px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--fg);
+        cursor: pointer;
+        font-weight: 550;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      button.small {
+        padding: 3px 9px;
+        font-size: 12px;
+      }
+      button.danger {
+        color: var(--bad);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .drop {
+        border: 2px dashed var(--line);
+        border-radius: 12px;
+        padding: 22px;
+        text-align: center;
+        color: var(--mute);
+        cursor: pointer;
+        transition: border-color 0.15s;
+      }
+      .drop.over {
+        border-color: var(--accent);
+        color: var(--fg);
+      }
+      .drop input {
+        display: none;
+      }
+      table.batches {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      table.batches th,
+      table.batches td {
+        text-align: left;
+        padding: 6px 8px;
+        border-top: 1px solid var(--line);
+        vertical-align: top;
+      }
+      table.batches th {
+        color: var(--mute);
+        font-weight: 550;
+        border-top: 0;
+      }
+      table.batches td.num,
+      table.batches th.num {
+        text-align: right;
+        white-space: nowrap;
+      }
+      table.batches .cost {
+        font-weight: 650;
+      }
+      .folders {
+        margin-top: 10px;
+        font-size: 13px;
+      }
+      .folders > summary {
+        cursor: pointer;
+        color: var(--mute);
+      }
+      .folders details {
+        margin: 6px 0 0 14px;
+      }
+      .folders details summary {
+        cursor: pointer;
+      }
+      .folders ul {
+        margin: 4px 0 0;
+        padding-left: 18px;
+        max-height: 260px;
+        overflow: auto;
+        color: var(--mute);
+      }
+      .folders li b {
+        color: var(--fg);
+        font-weight: 550;
+      }
+      .stats {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .stat {
+        background: var(--chip);
+        border-radius: 999px;
+        padding: 3px 12px;
+        font-size: 13px;
+      }
+      .stat b {
+        font-weight: 650;
+      }
+      .pill {
+        display: inline-block;
+        border-radius: 999px;
+        padding: 1px 9px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #fff;
+      }
+      .pill.pending {
+        background: var(--mute);
+      }
+      .pill.processing {
+        background: var(--info);
+      }
+      .pill.done {
+        background: var(--ok);
+      }
+      .pill.failed {
+        background: var(--bad);
+      }
+      .emb {
+        display: inline-block;
+        border-radius: 999px;
+        padding: 0 8px;
+        font-size: 11px;
+        font-weight: 600;
+        border: 1px solid currentColor;
+      }
+      .emb.yes {
+        color: var(--ok);
+      }
+      .emb.no {
+        color: var(--mute);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 14px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .thumb {
+        aspect-ratio: 4 / 5;
+        background: var(--chip);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+      }
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .square {
+        aspect-ratio: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #fff;
+        background-image:
+          linear-gradient(45deg, #e6e6e6 25%, transparent 25%),
+          linear-gradient(-45deg, #e6e6e6 25%, transparent 25%),
+          linear-gradient(45deg, transparent 75%, #e6e6e6 75%),
+          linear-gradient(-45deg, transparent 75%, #e6e6e6 75%);
+        background-size: 20px 20px;
+        background-position:
+          0 0,
+          0 10px,
+          10px -10px,
+          -10px 0;
+      }
+      .square img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .body {
+        padding: 10px 12px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+      }
+      .title {
+        font-weight: 600;
+        word-break: break-word;
+      }
+      .meta {
+        color: var(--mute);
+        font-size: 12px;
+      }
+      .err {
+        color: var(--bad);
+        font-size: 12px;
+        word-break: break-word;
+      }
+      .cat input {
+        width: 100%;
+        font-size: 13px;
+        padding: 5px 8px;
+      }
+      .aff {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .aff input {
+        width: 100%;
+        font-size: 13px;
+        padding: 5px 8px;
+      }
+      .tag {
+        font-size: 11px;
+        color: var(--mute);
+      }
+      .tag.hand {
+        color: var(--warn);
+      }
+      .actions {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: auto;
+      }
+      .results {
+        margin-top: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 13px;
+      }
+      .results .ok {
+        color: var(--ok);
+      }
+      .results .bad {
+        color: var(--bad);
+      }
+      .results .mute {
+        color: var(--mute);
+      }
+      .party-head {
+        margin: 22px 0 10px;
+        font-size: 15px;
+        display: flex;
+        gap: 10px;
+        align-items: baseline;
+      }
+      .party-head span {
+        color: var(--mute);
+        font-size: 13px;
+        font-weight: 400;
+      }
+      .inactive {
+        opacity: 0.45;
+      }
+      .star {
+        color: var(--warn);
+        font-weight: 700;
+      }
+      .empty {
+        color: var(--mute);
+        padding: 30px;
+        text-align: center;
+      }
+      .pager {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        align-items: center;
+        margin-top: 16px;
+        color: var(--mute);
+      }
+      dialog {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--card);
+        color: var(--fg);
+        width: min(980px, 94vw);
+        padding: 0;
+      }
+      dialog::backdrop {
+        background: rgba(0, 0, 0, 0.45);
+      }
+      .dlg {
+        display: grid;
+        grid-template-columns: 320px 1fr;
+        gap: 16px;
+        padding: 16px;
+        max-height: 86vh;
+      }
+      .dlg img {
+        width: 100%;
+        border-radius: 8px;
+      }
+      .dlg pre {
+        margin: 0;
+        overflow: auto;
+        max-height: 78vh;
+        background: var(--bg);
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 12px;
+        white-space: pre-wrap;
+      }
+      .dlg-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px 0;
+      }
+      .notice {
+        background: var(--chip);
+        border-radius: 8px;
+        padding: 10px 12px;
+        color: var(--bad);
+        margin-bottom: 16px;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <h1>Catalog</h1>
+        <nav class="tabs">
+          <button class="tab on" data-tab="posters">Posters</button>
+          <button class="tab" data-tab="leaders">Party leaders</button>
+          <button class="tab" data-tab="logos">Party logos</button>
+        </nav>
+        <div class="links"><a href="/playground">Playground</a></div>
+      </div>
+    </header>
+
+    <main>
+      <div class="notice" id="notice"></div>
+
+      <!-- Posters -->
+      <section id="tab-posters">
+        <div class="panel">
+          <h2>Add posters</h2>
+          <p class="hint">
+            Images are stored in the media bucket, then extracted one at a time
+            in the background. An image already in the catalog is skipped (a
+            failed one is tried again). Choose images, or whole folders: every
+            image inside, including in folders within folders, is taken. Any
+            number can be sent; they go up in small batches.
+          </p>
+          <label class="drop" id="poster-drop">
+            <input
+              type="file"
+              id="poster-files"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+            />
+            <div id="poster-drop-text">
+              Drop poster images or folders here, or click to choose images
+            </div>
+          </label>
+          <input
+            type="file"
+            id="poster-folder"
+            webkitdirectory
+            directory
+            multiple
+            hidden
+          />
+          <p
+            class="hint"
+            id="poster-brave-note"
+            hidden
+            style="margin: 10px 0 0; color: var(--warn)"
+          ></p>
+          <details id="poster-folders" class="folders" hidden>
+            <summary></summary>
+            <div id="poster-folder-list"></div>
+          </details>
+          <div class="row" style="margin-top: 10px">
+            <button id="poster-pick-folder">Choose folder…</button>
+            <button class="primary" id="poster-upload" disabled>
+              Upload and extract
+            </button>
+            <button id="poster-clear" disabled>Clear</button>
+          </div>
+          <div class="results" id="poster-results"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Uploads</h2>
+          <p class="hint">
+            Each upload with what came in and its total cost, which grows as its
+            items are processed.
+          </p>
+          <div id="posters-batches"></div>
+        </div>
+
+        <div class="panel">
+          <div class="row" style="justify-content: space-between">
+            <div class="stats" id="poster-stats"></div>
+            <div class="row">
+              <button
+                id="embed-missing"
+                title="Embed every extracted poster that is not embedded yet, for template search"
+              >
+                Embed missing
+              </button>
+              <button id="retry-failed">Retry failed</button>
+              <button id="poster-refresh">Refresh</button>
+            </div>
+          </div>
+          <div class="meta" id="embed-status" style="margin-top: 8px"></div>
+          <div class="row" style="margin-top: 12px">
+            <label class="field"
+              >Status
+              <select id="f-status">
+                <option value="">All</option>
+                <option value="pending">Pending</option>
+                <option value="processing">Processing</option>
+                <option value="done">Done</option>
+                <option value="failed">Failed</option>
+              </select>
+            </label>
+            <label class="field"
+              >Party
+              <input type="text" id="f-party" list="parties" placeholder="Any"
+            /></label>
+            <label class="field"
+              >State
+              <input type="text" id="f-state" list="states" placeholder="Any"
+            /></label>
+            <label class="field"
+              >Category
+              <input
+                type="text"
+                id="f-category"
+                list="categories"
+                placeholder="Any"
+            /></label>
+            <label class="field" style="flex: 1; min-width: 200px"
+              >Search
+              <input
+                type="search"
+                id="f-q"
+                placeholder="file name, occasion, summary or keyword"
+              />
+            </label>
+          </div>
+        </div>
+
+        <div class="grid" id="poster-grid"></div>
+        <div class="pager" id="poster-pager"></div>
+      </section>
+
+      <!-- Leaders -->
+      <section id="tab-leaders" hidden>
+        <div class="panel">
+          <h2>Add party leaders</h2>
+          <p class="hint">
+            Each image becomes a 1024×1024 transparent PNG, head and shoulders,
+            with the face the same size and place in every one. A PNG already
+            cut out is used as it is; a photo has its background removed (about
+            $0.05 and 30 s each) and keeps its original pixels. The name applies
+            only when one image is added.
+          </p>
+          <div class="row">
+            <label class="field"
+              >Party *
+              <input type="text" id="leader-party" list="parties" required
+            /></label>
+            <label class="field"
+              >Name
+              <input
+                type="text"
+                id="leader-name"
+                placeholder="e.g. Narendra Modi"
+            /></label>
+            <label class="field"
+              >Order
+              <input
+                type="number"
+                id="leader-rank"
+                value="100"
+                min="0"
+                style="width: 90px"
+            /></label>
+            <label class="field"
+              >Images *
+              <input
+                type="file"
+                id="leader-files"
+                accept="image/png,image/jpeg,image/webp"
+                multiple
+            /></label>
+            <button class="primary" id="leader-upload">Add leaders</button>
+          </div>
+          <div class="results" id="leader-results"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Uploads</h2>
+          <p class="hint">
+            Each upload with what came in and its total cost, which grows as its
+            items are processed.
+          </p>
+          <div id="leaders-batches"></div>
+        </div>
+        <div class="row" style="margin-bottom: 4px">
+          <label class="field"
+            >Party
+            <input
+              type="text"
+              id="leader-filter"
+              list="parties"
+              placeholder="All parties"
+          /></label>
+          <label
+            class="field"
+            style="
+              flex-direction: row;
+              gap: 6px;
+              align-items: center;
+              margin-bottom: 8px;
+            "
+          >
+            <input type="checkbox" id="leader-all" /> Show hidden
+          </label>
+        </div>
+        <div id="leader-list"></div>
+      </section>
+
+      <!-- Logos -->
+      <section id="tab-logos" hidden>
+        <div class="panel">
+          <h2>Add party logos</h2>
+          <p class="hint">
+            Each image becomes a 1024×1024 transparent PNG: a plain background
+            is removed, the empty margin trimmed, and the logo centred with the
+            same padding, keeping its shape. The party's first logo becomes its
+            default.
+          </p>
+          <div class="row">
+            <label class="field"
+              >Party *
+              <input type="text" id="logo-party" list="parties" required
+            /></label>
+            <label class="field"
+              >Name
+              <input type="text" id="logo-name" placeholder="e.g. lotus symbol"
+            /></label>
+            <label class="field"
+              >Images *
+              <input
+                type="file"
+                id="logo-files"
+                accept="image/png,image/jpeg,image/webp"
+                multiple
+            /></label>
+            <button class="primary" id="logo-upload">Add logos</button>
+          </div>
+          <div class="results" id="logo-results"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Uploads</h2>
+          <p class="hint">
+            Each upload with what came in and its total cost, which grows as its
+            items are processed.
+          </p>
+          <div id="logos-batches"></div>
+        </div>
+        <div class="row" style="margin-bottom: 4px">
+          <label class="field"
+            >Party
+            <input
+              type="text"
+              id="logo-filter"
+              list="parties"
+              placeholder="All parties"
+          /></label>
+          <label
+            class="field"
+            style="
+              flex-direction: row;
+              gap: 6px;
+              align-items: center;
+              margin-bottom: 8px;
+            "
+          >
+            <input type="checkbox" id="logo-all" /> Show hidden
+          </label>
+        </div>
+        <div id="logo-list"></div>
+      </section>
+    </main>
+
+    <datalist id="parties"></datalist>
+    <datalist id="states"></datalist>
+    <datalist id="categories"></datalist>
+
+    <dialog id="detail">
+      <div class="dlg-top">
+        <strong id="detail-title"></strong
+        ><button class="small" id="detail-close">Close</button>
+      </div>
+      <div class="dlg">
+        <div><img id="detail-img" alt="" /></div>
+        <pre id="detail-json"></pre>
+      </div>
+    </dialog>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const esc = (value) =>
+        String(value ?? '').replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              '&': '&amp;',
+              '<': '&lt;',
+              '>': '&gt;',
+              '"': '&quot;',
+              "'": '&#39;',
+            })[c],
+        );
+      const money = (v) => (v == null ? '' : `$${Number(v).toFixed(3)}`);
+      const kb = (n) =>
+        n > 1048576
+          ? `${(n / 1048576).toFixed(1)} MB`
+          : `${Math.round(n / 1024)} KB`;
+
+      async function api(path, options = {}) {
+        const response = await fetch(path, options);
+        const text = await response.text();
+        let body = null;
+        try {
+          body = text ? JSON.parse(text) : null;
+        } catch {
+          body = text;
+        }
+        if (!response.ok) {
+          const message =
+            (body && (body.message || body.error)) ||
+            `${response.status} ${response.statusText}`;
+          throw new Error(
+            Array.isArray(message)
+              ? message.join(', ')
+              : typeof message === 'string'
+                ? message
+                : JSON.stringify(message),
+          );
+        }
+        return body;
+      }
+      const json = (method, body) => ({
+        method,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      function notice(message) {
+        const el = $('notice');
+        el.textContent = message || '';
+        el.style.display = message ? 'block' : 'none';
+      }
+
+      // Tabs
+      const loaders = {
+        posters: () => loadPosters(),
+        leaders: () => loadAssets('leaders'),
+        logos: () => loadAssets('logos'),
+      };
+      let currentTab = 'posters';
+      document.querySelectorAll('.tab').forEach((tab) =>
+        tab.addEventListener('click', () => {
+          currentTab = tab.dataset.tab;
+          document
+            .querySelectorAll('.tab')
+            .forEach((t) => t.classList.toggle('on', t === tab));
+          for (const name of Object.keys(loaders))
+            $(`tab-${name}`).hidden = name !== currentTab;
+          loaders[currentTab]();
+        }),
+      );
+
+      function loadAffiliations() {
+        return api('/catalog/affiliations').then(
+          ({ parties, states, categories }) => {
+            $('categories').innerHTML = categories
+              .map((c) => `<option value="${esc(c)}">`)
+              .join('');
+            $('parties').innerHTML = parties
+              .map((p) => `<option value="${esc(p)}">`)
+              .join('');
+            $('states').innerHTML = states
+              .map((s) => `<option value="${esc(s)}">`)
+              .join('');
+          },
+        );
+      }
+      loadAffiliations();
+
+      // ---------- Posters ----------
+      let picked = [];
+      let page = 0;
+      const PAGE = 48;
+      let pollTimer = null;
+
+      const IMAGE_EXT = /\.(png|jpe?g|webp)$/i;
+      const isImage = (file) =>
+        /^image\/(png|jpeg|webp)$/.test(file.type) ||
+        (!file.type && IMAGE_EXT.test(file.name));
+      /** Each picked image with the path it came from (folder/sub/file.jpg), no duplicates. */
+      let skipped = new Set();
+      /**
+       * Brave's image metadata stripper hands the page copies of images from its own temporary folders
+       * (…/ImageMetadataStripperTemp/brave_image_strip…/<number>/file.jpg) instead of the images in the chosen
+       * folders. Those copies are left out: only images that come with their real folder are added.
+       */
+      const BRAVE_TEMP = /(?:^|\/)ImageMetadataStripperTemp\//;
+      let braveCopies = new Set();
+      function addPicked(items) {
+        const seen = new Set(picked.map((p) => `${p.path}|${p.file.size}`));
+        for (const item of items) {
+          if (BRAVE_TEMP.test(item.path)) {
+            braveCopies.add(item.path);
+            continue;
+          }
+          if (!isImage(item.file)) {
+            skipped.add(item.path);
+            continue;
+          }
+          const key = `${item.path}|${item.file.size}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          picked.push(item);
+        }
+        showPicked();
+      }
+      function clearPicked() {
+        picked = [];
+        skipped = new Set();
+        braveCopies = new Set();
+        $('poster-files').value = '';
+        $('poster-folder').value = '';
+        showPicked();
+      }
+      const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+      /**
+       * The chosen folders (the top of each picked or dropped folder) with their images, and the subfolders inside
+       * each that hold images. Images chosen on their own are listed apart.
+       */
+      function folderTree() {
+        const roots = new Map();
+        let loose = 0;
+        for (const { path } of picked) {
+          const parts = path.split('/');
+          if (parts.length === 1) {
+            loose++;
+            continue;
+          }
+          const root = roots.get(parts[0]) ?? {
+            images: 0,
+            subfolders: new Map(),
+          };
+          root.images++;
+          const sub = parts.slice(1, -1).join('/') || '';
+          root.subfolders.set(sub, (root.subfolders.get(sub) ?? 0) + 1);
+          roots.set(parts[0], root);
+        }
+        return { roots, loose };
+      }
+
+      function showPicked() {
+        const total = picked.reduce((sum, p) => sum + p.file.size, 0);
+        const { roots, loose } = folderTree();
+        const from = [
+          roots.size ? `from ${plural(roots.size, 'folder')} you chose` : '',
+          roots.size && loose ? `and ${loose} on their own` : '',
+        ]
+          .filter(Boolean)
+          .join(' ');
+        $('poster-drop-text').textContent = picked.length
+          ? `${plural(picked.length, 'image')} (${kb(total)})${from ? ` ${from}` : ' chosen'}` +
+            (skipped.size
+              ? `; ${plural(skipped.size, 'other file')} left out`
+              : '')
+          : braveCopies.size
+            ? 'No images from your folders came through'
+            : 'Drop poster images or folders here, or click to choose images';
+        $('poster-upload').disabled = $('poster-clear').disabled =
+          !picked.length;
+        const note = $('poster-brave-note');
+        const brave = braveCopies.size;
+        note.hidden = !brave;
+        note.textContent = brave
+          ? `Left out ${brave === 1 ? '1 image' : `${brave} images`} that Brave sent as temporary copies ` +
+            '(its image metadata stripping) instead of from your folders. To include them, open this page in ' +
+            'another browser such as Chrome or Edge.'
+          : '';
+
+        const box = $('poster-folders');
+        box.hidden = !roots.size;
+        if (!roots.size) return;
+        const inner = [...roots.values()].reduce(
+          (n, r) => n + [...r.subfolders.keys()].filter(Boolean).length,
+          0,
+        );
+        box.querySelector('summary').textContent =
+          `Show folders (${plural(roots.size, 'folder')}` +
+          (inner ? `, ${plural(inner, 'subfolder')} with images inside` : '') +
+          ')';
+        const byName = (a, b) =>
+          a[0].localeCompare(b[0], undefined, { numeric: true });
+        $('poster-folder-list').innerHTML =
+          [...roots]
+            .sort(byName)
+            .map(([name, root]) => {
+              const subs = [...root.subfolders].sort(byName);
+              const direct = root.subfolders.get('') ?? 0;
+              const nested = subs.filter(([sub]) => sub);
+              const head =
+                `<b>${esc(name)}</b>: ${plural(root.images, 'image')}` +
+                (nested.length
+                  ? ` in ${plural(nested.length, 'subfolder')}`
+                  : '') +
+                (nested.length && direct ? `, ${direct} directly inside` : '');
+              if (!nested.length)
+                return `<div style="margin: 6px 0 0 14px">${head}</div>`;
+              return `<details><summary>${head}</summary><ul>${nested
+                .map(
+                  ([sub, n]) =>
+                    `<li><b>${esc(sub)}</b>: ${plural(n, 'image')}</li>`,
+                )
+                .join('')}</ul></details>`;
+            })
+            .join('') +
+          (loose
+            ? `<div style="margin: 6px 0 0 14px">${plural(loose, 'image')} chosen on their own</div>`
+            : '');
+      }
+      const pathOf = (file) => file.webkitRelativePath || file.name;
+
+      /** Every file under a dropped folder, however deep. */
+      async function filesIn(entry, out) {
+        if (entry.isFile) {
+          const file = await new Promise((ok, fail) => entry.file(ok, fail));
+          out.push({ file, path: entry.fullPath.replace(/^\//, '') });
+        } else if (entry.isDirectory) {
+          const reader = entry.createReader();
+          // readEntries returns at most ~100 at a time: read until it is empty.
+          for (;;) {
+            const batch = await new Promise((ok, fail) =>
+              reader.readEntries(ok, fail),
+            );
+            if (!batch.length) break;
+            for (const child of batch) await filesIn(child, out);
+          }
+        }
+        return out;
+      }
+
+      const drop = $('poster-drop');
+      $('poster-files').addEventListener('change', (e) =>
+        addPicked(
+          [...e.target.files].map((file) => ({ file, path: file.name })),
+        ),
+      );
+      $('poster-pick-folder').addEventListener('click', () =>
+        $('poster-folder').click(),
+      );
+      $('poster-folder').addEventListener('change', (e) =>
+        addPicked(
+          [...e.target.files].map((file) => ({ file, path: pathOf(file) })),
+        ),
+      );
+      drop.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        drop.classList.add('over');
+      });
+      drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+      drop.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        drop.classList.remove('over');
+        const entries = [...e.dataTransfer.items]
+          .map((item) => item.webkitGetAsEntry && item.webkitGetAsEntry())
+          .filter(Boolean);
+        if (!entries.length) {
+          addPicked(
+            [...e.dataTransfer.files].map((file) => ({
+              file,
+              path: file.name,
+            })),
+          );
+          return;
+        }
+        $('poster-drop-text').textContent = 'Reading folders…';
+        const found = [];
+        for (const entry of entries) await filesIn(entry, found);
+        addPicked(found);
+      });
+      $('poster-clear').addEventListener('click', () => {
+        clearPicked();
+        $('poster-results').innerHTML = '';
+      });
+
+      const RESULT_TEXT = {
+        queued: ['ok', 'queued'],
+        requeued: ['ok', 'queued again (it had failed)'],
+        duplicate: ['mute', 'already in the catalog'],
+        rejected: ['bad', 'not added'],
+      };
+      $('poster-upload').addEventListener('click', async () => {
+        const button = $('poster-upload');
+        button.disabled = true;
+        const out = $('poster-results');
+        out.innerHTML = '';
+        const files = picked;
+        // One upload batch for everything chosen; its id goes with each request so its cost adds up in one place.
+        const { roots, loose } = folderTree();
+        const label =
+          [
+            [...roots.keys()].sort().join(', '),
+            loose ? plural(loose, 'single image') : '',
+          ]
+            .filter(Boolean)
+            .join(' + ') || plural(files.length, 'image');
+        let batchId;
+        try {
+          ({ id: batchId } = await api(
+            '/catalog/batches',
+            json('POST', {
+              kind: 'posters',
+              label: label.slice(0, 300),
+              imageCount: files.length,
+            }),
+          ));
+        } catch (error) {
+          out.innerHTML = `<div class="bad">${esc(error.message)}</div>`;
+          button.disabled = false;
+          return;
+        }
+        // Requests of 10 keep each one small and show progress as it goes.
+        for (let i = 0; i < files.length; i += 10) {
+          const chunk = files.slice(i, i + 10);
+          button.textContent = `Uploading ${Math.min(i + chunk.length, files.length)} / ${files.length}…`;
+          const form = new FormData();
+          // The folder path is kept in the name (the server drops anything before a "/").
+          chunk.forEach((p) =>
+            form.append('images', p.file, p.path.split('/').join(' › ')),
+          );
+          try {
+            const { results } = await api(
+              `/catalog/posters?batchId=${batchId}`,
+              { method: 'POST', body: form },
+            );
+            for (const r of results) {
+              const [cls, text] = RESULT_TEXT[r.result] || ['mute', r.result];
+              out.insertAdjacentHTML(
+                'beforeend',
+                `<div class="${cls}">${esc(r.file)}: ${esc(text)}${r.error ? ` (${esc(r.error)})` : ''}${r.status ? ` (${esc(r.status)})` : ''}</div>`,
+              );
+            }
+          } catch (error) {
+            out.insertAdjacentHTML(
+              'beforeend',
+              `<div class="bad">${chunk.map((p) => esc(p.path)).join(', ')}: ${esc(error.message)}</div>`,
+            );
+          }
+          loadPosters();
+        }
+        button.textContent = 'Upload and extract';
+        clearPicked();
+      });
+
+      $('poster-refresh').addEventListener('click', () => loadPosters());
+      $('retry-failed').addEventListener('click', async () => {
+        try {
+          const { requeued } = await api('/catalog/posters/retry-failed', {
+            method: 'POST',
+          });
+          notice(requeued ? '' : 'No failed posters to retry');
+          loadPosters();
+        } catch (error) {
+          notice(error.message);
+        }
+      });
+      let embedTimer = null;
+      $('embed-missing').addEventListener('click', async () => {
+        try {
+          const { missing } = await api('/catalog/posters/embedding');
+          if (!missing)
+            return notice('Every extracted poster is already embedded');
+          if (
+            !confirm(
+              `Embed ${missing} poster${missing === 1 ? '' : 's'} for template search? It costs about $0.0002–0.0005 each.`,
+            )
+          )
+            return;
+          await api('/catalog/posters/embed-missing', { method: 'POST' });
+          loadEmbedding();
+        } catch (error) {
+          notice(error.message);
+        }
+      });
+
+      /** Embedding counts and the latest run; refreshes itself while a run is going. */
+      async function loadEmbedding() {
+        clearTimeout(embedTimer);
+        try {
+          const s = await api('/catalog/posters/embedding');
+          const run = s.run;
+          const parts = [
+            `<b>${s.embedded}</b> embedded`,
+            s.missing ? `<b>${s.missing}</b> not embedded yet` : 'none missing',
+            `model ${esc(s.model)}`,
+          ];
+          if (run?.running)
+            parts.push(
+              `embedding ${run.embedded + run.failed} of ${run.total} (${s.concurrency} at a time)…`,
+            );
+          else if (run)
+            parts.push(
+              `last run: ${run.embedded} embedded${run.failed ? `, <span style="color: var(--bad)">${run.failed} failed</span>` : ''}`,
+            );
+          $('embed-status').innerHTML =
+            parts.join(' · ') +
+            (run?.errors.length
+              ? `<details><summary>Errors</summary>${run.errors.map((e) => `<div class="err">${esc(e)}</div>`).join('')}</details>`
+              : '');
+          const button = $('embed-missing');
+          button.disabled = Boolean(run?.running) || !s.missing;
+          button.textContent = run?.running
+            ? 'Embedding…'
+            : s.missing
+              ? `Embed missing (${s.missing})`
+              : 'Embed missing';
+          if (run?.running && currentTab === 'posters') {
+            embedTimer = setTimeout(() => {
+              loadEmbedding();
+              loadPosters();
+            }, 3000);
+          }
+        } catch (error) {
+          $('embed-status').textContent = `Embedding status: ${error.message}`;
+        }
+      }
+
+      let filterTimer = null;
+      for (const id of ['f-status', 'f-party', 'f-state', 'f-category', 'f-q'])
+        $(id).addEventListener('input', () => {
+          clearTimeout(filterTimer);
+          filterTimer = setTimeout(() => {
+            page = 0;
+            loadPosters();
+          }, 300);
+        });
+
+      async function loadPosters() {
+        clearTimeout(pollTimer);
+        const params = new URLSearchParams({ take: PAGE, skip: page * PAGE });
+        for (const [id, key] of [
+          ['f-status', 'status'],
+          ['f-party', 'party'],
+          ['f-state', 'state'],
+          ['f-category', 'category'],
+          ['f-q', 'q'],
+        ])
+          if ($(id).value.trim()) params.set(key, $(id).value.trim());
+        try {
+          const [summary, list] = await Promise.all([
+            api('/catalog/posters/summary'),
+            api(`/catalog/posters?${params}`),
+          ]);
+          notice('');
+          renderStats(summary);
+          renderPosters(list);
+          if (!embedTimer || !$('embed-missing').disabled) loadEmbedding();
+          loadBatches('posters');
+          // Keep the page current while the queue is working.
+          if (
+            (summary.pending || summary.processing) &&
+            currentTab === 'posters'
+          )
+            pollTimer = setTimeout(loadPosters, 4000);
+        } catch (error) {
+          notice(error.message);
+        }
+      }
+
+      function renderStats(s) {
+        $('poster-stats').innerHTML = [
+          `<span class="stat"><b>${s.total}</b> posters</span>`,
+          `<span class="stat"><b>${s.done}</b> done</span>`,
+          s.pending
+            ? `<span class="stat"><b>${s.pending}</b> waiting</span>`
+            : '',
+          s.processing
+            ? `<span class="stat"><b>${s.processing}</b> extracting…</span>`
+            : '',
+          s.failed
+            ? `<span class="stat" style="color: var(--bad)"><b>${s.failed}</b> failed</span>`
+            : '',
+          `<span class="stat">spent <b>${money(s.costUsd)}</b></span>`,
+        ].join('');
+        $('retry-failed').disabled = !s.failed;
+      }
+
+      function renderPosters({ items, total }) {
+        const grid = $('poster-grid');
+        if (!items.length) {
+          grid.innerHTML = `<div class="empty" style="grid-column: 1 / -1">No posters${total ? ' on this page' : ' yet'}.</div>`;
+        } else {
+          grid.innerHTML = items.map(posterCard).join('');
+        }
+        const pages = Math.ceil(total / PAGE);
+        $('poster-pager').innerHTML =
+          pages > 1
+            ? `<button class="small" ${page === 0 ? 'disabled' : ''} data-page="${page - 1}">Previous</button>
+               Page ${page + 1} of ${pages}
+               <button class="small" ${page >= pages - 1 ? 'disabled' : ''} data-page="${page + 1}">Next</button>`
+            : '';
+      }
+      $('poster-pager').addEventListener('click', (e) => {
+        const target = e.target.closest('[data-page]');
+        if (target) {
+          page = Number(target.dataset.page);
+          loadPosters();
+        }
+      });
+
+      function affTag(value, edited) {
+        if (edited) return '<span class="tag hand">by hand</span>';
+        return value
+          ? '<span class="tag">extracted</span>'
+          : '<span class="tag">empty</span>';
+      }
+      function posterCard(p) {
+        const what = [p.posterType?.replaceAll('_', ' '), p.occasion]
+          .filter(Boolean)
+          .join(' · ');
+        const facts =
+          p.status === 'done'
+            ? [
+                p.aspectRatio,
+                (p.languages || []).join(', '),
+                `${p.peopleCount} people`,
+                `${p.textBlockCount} texts`,
+                p.leaderSpotCount ? `${p.leaderSpotCount} leader spots` : '',
+                p.hasPartyLogo ? 'party logo' : '',
+              ]
+                .filter(Boolean)
+                .join(' · ')
+            : `${p.width}×${p.height} · ${kb(p.sizeBytes)}`;
+        return `
+          <div class="card" data-id="${p.id}">
+            <div class="thumb">${p.imageUrl ? `<img loading="lazy" src="${esc(p.imageUrl)}" alt="">` : ''}</div>
+            <div class="body">
+              <div class="title">${esc(p.sourceName)}</div>
+              <div><span class="pill ${p.status}">${p.status}</span> ${p.status === 'done' ? (p.embeddedAt ? `<span class="emb yes" title="Embedded ${esc(new Date(p.embeddedAt).toLocaleString())}">embedded</span>` : '<span class="emb no" title="Not embedded yet: use Embed missing">not embedded</span>') : ''} <span class="meta">${esc(what)}</span></div>
+              <div class="meta">${esc(facts)}</div>
+              ${p.error ? `<div class="err">${esc(p.error)}</div>` : ''}
+              <div class="cat"><input type="text" list="categories" data-field="category" value="${esc(p.category)}" placeholder="Category (Festive, Birthday, Death Anniversary…)"> ${affTag(p.category, p.categoryEdited)}</div>
+              <div class="aff">
+                <div><input type="text" list="parties" data-field="party" value="${esc(p.party)}" placeholder="Party"> ${affTag(p.party, p.partyEdited)}</div>
+                <div><input type="text" list="states" data-field="state" value="${esc(p.state)}" placeholder="State"> ${affTag(p.state, p.stateEdited)}</div>
+              </div>
+              <div class="meta">${p.costUsd != null ? money(p.costUsd) : ''}${p.durationMs ? ` · ${(p.durationMs / 1000).toFixed(0)} s` : ''}</div>
+              <div class="actions">
+                <button class="small" data-act="save">Save</button>
+                ${p.status === 'done' ? '<button class="small" data-act="detail">Details</button>' : ''}
+                ${p.status === 'failed' || p.status === 'done' ? `<button class="small" data-act="retry">${p.status === 'done' ? 'Extract again' : 'Retry'}</button>` : ''}
+                <button class="small danger" data-act="delete">Delete</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      $('poster-grid').addEventListener('click', async (e) => {
+        const button = e.target.closest('[data-act]');
+        if (!button) return;
+        const card = button.closest('.card');
+        const id = card.dataset.id;
+        const act = button.dataset.act;
+        try {
+          if (act === 'save') {
+            const body = {};
+            card
+              .querySelectorAll('[data-field]')
+              .forEach(
+                (input) =>
+                  (body[input.dataset.field] = input.value.trim() || null),
+              );
+            button.disabled = true;
+            await api(`/catalog/posters/${id}`, json('PATCH', body));
+            loadPosters();
+            loadAffiliations();
+          } else if (act === 'retry') {
+            if (
+              button.textContent.startsWith('Extract again') &&
+              !confirm(
+                'Extract this poster again? It costs another extraction. Party, state and category set by hand are kept.',
+              )
+            )
+              return;
+            await api(`/catalog/posters/${id}/retry`, { method: 'POST' });
+            loadPosters();
+          } else if (act === 'delete') {
+            if (
+              !confirm(
+                'Delete this poster? Its row and its image in the media bucket are removed for good.',
+              )
+            )
+              return;
+            await api(`/catalog/posters/${id}`, { method: 'DELETE' });
+            loadPosters();
+          } else if (act === 'detail') {
+            const p = await api(`/catalog/posters/${id}`);
+            $('detail-title').textContent = p.sourceName;
+            $('detail-img').src = p.imageUrl || '';
+            $('detail-json').textContent = JSON.stringify(p.analysis, null, 2);
+            $('detail').showModal();
+          }
+        } catch (error) {
+          notice(error.message);
+        } finally {
+          button.disabled = false;
+        }
+      });
+      $('detail-close').addEventListener('click', () => $('detail').close());
+
+      // ---------- Leaders and logos ----------
+      const KIND = {
+        leaders: {
+          label: 'leader',
+          upload: 'leader-upload',
+          files: 'leader-files',
+          party: 'leader-party',
+          name: 'leader-name',
+          results: 'leader-results',
+          list: 'leader-list',
+          filter: 'leader-filter',
+          all: 'leader-all',
+        },
+        logos: {
+          label: 'logo',
+          upload: 'logo-upload',
+          files: 'logo-files',
+          party: 'logo-party',
+          name: 'logo-name',
+          results: 'logo-results',
+          list: 'logo-list',
+          filter: 'logo-filter',
+          all: 'logo-all',
+        },
+      };
+
+      for (const kind of Object.keys(KIND)) {
+        const k = KIND[kind];
+        $(k.upload).addEventListener('click', async () => {
+          const files = [...$(k.files).files];
+          const party = $(k.party).value.trim();
+          const out = $(k.results);
+          if (!party)
+            return (out.innerHTML =
+              '<div class="bad">Enter the party first</div>');
+          if (!files.length)
+            return (out.innerHTML =
+              '<div class="bad">Choose at least one image</div>');
+          const form = new FormData();
+          form.append('party', party);
+          if ($(k.name).value.trim())
+            form.append('name', $(k.name).value.trim());
+          if (kind === 'leaders')
+            form.append('rank', $('leader-rank').value || '100');
+          files.forEach((f) => form.append('images', f, f.name));
+          const button = $(k.upload);
+          button.disabled = true;
+          button.textContent =
+            kind === 'leaders'
+              ? `Working on ${files.length}… (photos take ~30 s each)`
+              : 'Working…';
+          out.innerHTML = '';
+          try {
+            const { batchId, results } = await api(`/catalog/${kind}`, {
+              method: 'POST',
+              body: form,
+            });
+            const batch = await api(`/catalog/batches/${batchId}`).catch(
+              () => null,
+            );
+            out.innerHTML =
+              (batch
+                ? `<div><b>This upload cost ${money(batch.totalCostUsd)}</b></div>`
+                : '') +
+              results
+                .map((r) => {
+                  const cls =
+                    r.result === 'added'
+                      ? 'ok'
+                      : r.result === 'duplicate'
+                        ? 'mute'
+                        : 'bad';
+                  const text =
+                    r.result === 'added'
+                      ? 'added'
+                      : r.result === 'duplicate'
+                        ? 'already stored'
+                        : r.error;
+                  return `<div class="${cls}">${esc(r.file)}: ${esc(text)}</div>`;
+                })
+                .join('');
+            $(k.files).value = '';
+            $(k.name).value = '';
+            $(k.filter).value = '';
+            loadAssets(kind);
+          } catch (error) {
+            out.innerHTML = `<div class="bad">${esc(error.message)}</div>`;
+          } finally {
+            button.disabled = false;
+            button.textContent =
+              kind === 'leaders' ? 'Add leaders' : 'Add logos';
+          }
+        });
+        $(k.filter).addEventListener('input', () => {
+          clearTimeout(filterTimer);
+          filterTimer = setTimeout(() => loadAssets(kind), 300);
+        });
+        $(k.all).addEventListener('change', () => loadAssets(kind));
+        $(k.list).addEventListener('click', (e) => onAssetAction(kind, e));
+        $(k.list).addEventListener('change', (e) => onAssetChange(kind, e));
+      }
+
+      const when = (iso) =>
+        new Date(iso).toLocaleString(undefined, {
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+      async function loadBatches(kind) {
+        const box = $(`${kind}-batches`);
+        try {
+          const batches = await api(`/catalog/batches?kind=${kind}&take=10`);
+          if (!batches.length) {
+            box.innerHTML = '<div class="meta">No uploads yet.</div>';
+            return;
+          }
+          box.innerHTML = `
+            <table class="batches">
+              <tr><th>When</th><th>What</th><th class="num">Images</th><th>Taken in</th><th>Progress</th><th class="num">Total cost</th></tr>
+              ${batches
+                .map((b) => {
+                  const p = b.progress;
+                  const intake = [
+                    `${b.acceptedCount} new`,
+                    b.duplicateCount ? `${b.duplicateCount} already there` : '',
+                    b.rejectedCount ? `${b.rejectedCount} refused` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(', ');
+                  const progress = [
+                    `${p.done} done`,
+                    p.failed
+                      ? `<span style="color: var(--bad)">${p.failed} failed</span>`
+                      : '',
+                    p.pending + p.processing
+                      ? `${p.pending + p.processing} waiting`
+                      : '',
+                  ]
+                    .filter(Boolean)
+                    .join(', ');
+                  return `<tr>
+                    <td>${esc(when(b.createdAt))}</td>
+                    <td>${esc(b.label || '')}</td>
+                    <td class="num">${b.imageCount}</td>
+                    <td>${intake}</td>
+                    <td>${progress}${b.finished ? '' : ' …'}</td>
+                    <td class="num cost">${money(b.totalCostUsd)}${b.finished ? '' : ' so far'}</td>
+                  </tr>`;
+                })
+                .join('')}
+            </table>`;
+        } catch (error) {
+          box.innerHTML = `<div class="err">${esc(error.message)}</div>`;
+        }
+      }
+
+      async function loadAssets(kind) {
+        const k = KIND[kind];
+        const params = new URLSearchParams();
+        if ($(k.filter).value.trim())
+          params.set('party', $(k.filter).value.trim());
+        if ($(k.all).checked) params.set('all', 'true');
+        try {
+          const rows = await api(`/catalog/${kind}?${params}`);
+          notice('');
+          renderAssets(kind, rows);
+          loadBatches(kind);
+        } catch (error) {
+          notice(error.message);
+        }
+      }
+
+      function renderAssets(kind, rows) {
+        const list = $(KIND[kind].list);
+        if (!rows.length)
+          return (list.innerHTML = `<div class="empty">No ${kind} yet.</div>`);
+        const byParty = new Map();
+        for (const row of rows)
+          byParty.set(row.party, [...(byParty.get(row.party) || []), row]);
+        list.innerHTML = [...byParty]
+          .map(
+            ([party, items]) => `
+            <div class="party-head">${esc(party)} <span>${items.length} ${items.length === 1 ? KIND[kind].label : kind}</span></div>
+            <div class="grid">${items.map((row) => assetCard(kind, row)).join('')}</div>`,
+          )
+          .join('');
+      }
+
+      const BACKGROUND = {
+        transparent: 'came cut out',
+        removed: 'background removed',
+        kept: 'background kept',
+      };
+      function assetCard(kind, a) {
+        const facts = [
+          BACKGROUND[a.background],
+          `${a.size}×${a.size}`,
+          kind === 'logos' && a.aspect ? `shape ${a.aspect}:1` : '',
+          a.costUsd ? money(a.costUsd) : '',
+        ]
+          .filter(Boolean)
+          .join(' · ');
+        const colours =
+          kind === 'logos'
+            ? (a.colours || [])
+                .map(
+                  (c) =>
+                    `<span title="${esc(c)}" style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);background:${esc(c)}"></span>`,
+                )
+                .join(' ')
+            : a.meanColour
+              ? `<span title="mean colour ${esc(a.meanColour)}" style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);background:${esc(a.meanColour)}"></span>`
+              : '';
+        return `
+          <div class="card ${a.active ? '' : 'inactive'}" data-id="${a.id}">
+            <div class="square">${a.imageUrl ? `<img loading="lazy" src="${esc(a.imageUrl)}" alt="">` : ''}</div>
+            <div class="body">
+              <div><span class="pill ${a.status}">${a.status}</span> ${kind === 'logos' && a.isDefault ? '<span class="star">★ default</span>' : ''}</div>
+              <input type="text" data-field="name" value="${esc(a.name)}" placeholder="${kind === 'leaders' ? 'Leader name' : 'Logo name'}">
+              ${kind === 'leaders' ? `<label class="meta">Order <input type="number" data-field="rank" value="${a.rank}" min="0" style="width: 80px"></label>` : ''}
+              <div class="meta">${esc(facts)} ${colours}</div>
+              <div class="meta">${esc(a.sourceName)} · ${a.sourceWidth}×${a.sourceHeight}</div>
+              ${a.error ? `<div class="err">${esc(a.error)}</div>` : ''}
+              <div class="actions">
+                ${kind === 'logos' && !a.isDefault && a.status === 'done' ? '<button class="small" data-act="default">Make default</button>' : ''}
+                <button class="small" data-act="toggle">${a.active ? 'Hide' : 'Show'}</button>
+                <button class="small danger" data-act="delete">Delete</button>
+              </div>
+            </div>
+          </div>`;
+      }
+
+      async function onAssetChange(kind, e) {
+        const input = e.target.closest('[data-field]');
+        if (!input) return;
+        const id = input.closest('.card').dataset.id;
+        const value =
+          input.dataset.field === 'rank'
+            ? Number(input.value || 100)
+            : input.value.trim() || null;
+        try {
+          await api(
+            `/catalog/${kind}/${id}`,
+            json('PATCH', { [input.dataset.field]: value }),
+          );
+          if (input.dataset.field === 'rank') loadAssets(kind);
+        } catch (error) {
+          notice(error.message);
+        }
+      }
+
+      async function onAssetAction(kind, e) {
+        const button = e.target.closest('[data-act]');
+        if (!button) return;
+        const card = button.closest('.card');
+        const id = card.dataset.id;
+        try {
+          if (button.dataset.act === 'default')
+            await api(
+              `/catalog/${kind}/${id}`,
+              json('PATCH', { isDefault: true }),
+            );
+          else if (button.dataset.act === 'toggle')
+            await api(
+              `/catalog/${kind}/${id}`,
+              json('PATCH', { active: card.classList.contains('inactive') }),
+            );
+          else if (button.dataset.act === 'delete') {
+            if (
+              !confirm(
+                `Delete this ${KIND[kind].label}? Its row and its image in the media bucket are removed for good.`,
+              )
+            )
+              return;
+            await api(`/catalog/${kind}/${id}`, { method: 'DELETE' });
+          }
+          loadAssets(kind);
+        } catch (error) {
+          notice(error.message);
+        }
+      }
+
+      loadPosters();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,1303 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Poster studio</title>
+    <style>
+      :root {
+        --bg: #f6f6f4;
+        --card: #fff;
+        --fg: #1c1c1e;
+        --mute: #6c6c70;
+        --line: #e2e2de;
+        --accent: #d9480f;
+        --ok: #2b8a3e;
+        --bad: #c92a2a;
+        --warn: #e67700;
+        --info: #1c7ed6;
+        --chip: #f1f1ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141415;
+          --card: #1d1d1f;
+          --fg: #ececee;
+          --mute: #9a9aa0;
+          --line: #2e2e31;
+          --chip: #2a2a2d;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          14px/1.5 system-ui,
+          'Segoe UI',
+          'Nirmala UI',
+          sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      .bar {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+      }
+      .bar h1 {
+        font-size: 16px;
+        margin: 0;
+        font-weight: 650;
+      }
+      .bar .links {
+        margin-left: auto;
+        color: var(--mute);
+        font-size: 13px;
+        display: flex;
+        gap: 14px;
+      }
+      .bar .links a {
+        color: inherit;
+      }
+      main {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 20px 24px 60px;
+        display: grid;
+        grid-template-columns: minmax(380px, 470px) 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+      @media (max-width: 960px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+      .panel h2 {
+        font-size: 15px;
+        margin: 0 0 4px;
+      }
+      .panel h3 {
+        font-size: 13px;
+        margin: 14px 0 6px;
+        color: var(--mute);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .hint {
+        color: var(--mute);
+        font-size: 12.5px;
+        margin: 0 0 10px;
+      }
+      label.field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12.5px;
+        color: var(--mute);
+      }
+      .grid2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      input[type='text'],
+      input[type='number'],
+      select,
+      textarea {
+        font: inherit;
+        color: var(--fg);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 7px 10px;
+        width: 100%;
+      }
+      textarea {
+        min-height: 78px;
+        resize: vertical;
+      }
+      button {
+        font: inherit;
+        font-weight: 550;
+        border: 1px solid var(--line);
+        background: var(--card);
+        color: var(--fg);
+        border-radius: 8px;
+        padding: 7px 14px;
+        cursor: pointer;
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      button.small {
+        padding: 3px 10px;
+        font-size: 12.5px;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .seg {
+        display: inline-flex;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      .seg label {
+        padding: 5px 12px;
+        cursor: pointer;
+        font-size: 13px;
+        border-right: 1px solid var(--line);
+      }
+      .seg label:last-child {
+        border-right: 0;
+      }
+      .seg input {
+        display: none;
+      }
+      .seg label:has(input:checked) {
+        background: var(--fg);
+        color: var(--bg);
+      }
+      .drop {
+        border: 1.5px dashed var(--line);
+        border-radius: 10px;
+        padding: 10px;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        cursor: pointer;
+        min-height: 64px;
+        color: var(--mute);
+        font-size: 13px;
+      }
+      .drop.over {
+        border-color: var(--accent);
+      }
+      .drop input {
+        display: none;
+      }
+      .thumbs {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .thumbs figure {
+        margin: 0;
+        position: relative;
+      }
+      .thumbs img {
+        width: 64px;
+        height: 64px;
+        object-fit: contain;
+        border-radius: 6px;
+        background: repeating-conic-gradient(
+            var(--chip) 0 25%,
+            transparent 0 50%
+          )
+          0 0 / 12px 12px;
+        border: 1px solid var(--line);
+      }
+      .thumbs .x {
+        position: absolute;
+        top: -6px;
+        right: -6px;
+        border-radius: 50%;
+        width: 18px;
+        height: 18px;
+        padding: 0;
+        font-size: 11px;
+        line-height: 16px;
+      }
+      .pick {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+        gap: 8px;
+      }
+      .pick .item {
+        border: 2px solid transparent;
+        border-radius: 8px;
+        padding: 3px;
+        cursor: pointer;
+        text-align: center;
+        font-size: 11.5px;
+        color: var(--mute);
+      }
+      .pick .item.on {
+        border-color: var(--accent);
+        color: var(--fg);
+      }
+      .pick .item img {
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: contain;
+        border-radius: 6px;
+        background: repeating-conic-gradient(
+            var(--chip) 0 25%,
+            transparent 0 50%
+          )
+          0 0 / 12px 12px;
+      }
+      .templates {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 10px;
+      }
+      .tpl {
+        border: 2px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        cursor: pointer;
+        background: var(--card);
+        font-size: 12px;
+      }
+      .tpl.on {
+        border-color: var(--accent);
+      }
+      .tpl img {
+        width: 100%;
+        aspect-ratio: 4 / 5;
+        object-fit: cover;
+        display: block;
+        background: var(--chip);
+      }
+      .tpl .b {
+        padding: 6px 8px;
+      }
+      .tpl .score {
+        font-weight: 650;
+      }
+      .fit {
+        display: inline-block;
+        font-size: 10.5px;
+        border-radius: 999px;
+        padding: 0 6px;
+        margin: 1px 2px 0 0;
+        background: var(--chip);
+      }
+      .fit.match {
+        color: var(--ok);
+      }
+      .fit.other {
+        color: var(--bad);
+      }
+      .fit.unknown {
+        color: var(--warn);
+      }
+      .pill {
+        display: inline-block;
+        border-radius: 999px;
+        padding: 1px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        color: #fff;
+        background: var(--mute);
+      }
+      .pill.processing {
+        background: var(--info);
+      }
+      .pill.done {
+        background: var(--ok);
+      }
+      .pill.failed {
+        background: var(--bad);
+      }
+      .result {
+        display: grid;
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+        gap: 14px;
+      }
+      @media (max-width: 1200px) {
+        .result {
+          grid-template-columns: 1fr;
+        }
+      }
+      .result .poster img {
+        width: 100%;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        display: block;
+      }
+      .placeholder {
+        aspect-ratio: 4 / 5;
+        border: 1.5px dashed var(--line);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--mute);
+        text-align: center;
+        padding: 20px;
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 3px 12px;
+        font-size: 13px;
+      }
+      .kv dt {
+        color: var(--mute);
+      }
+      .kv dd {
+        margin: 0;
+        word-break: break-word;
+      }
+      .files {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+        gap: 10px;
+      }
+      .files a {
+        color: inherit;
+        text-decoration: none;
+        font-size: 11px;
+      }
+      .files img {
+        width: 100%;
+        aspect-ratio: 1;
+        object-fit: contain;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: repeating-conic-gradient(
+            var(--chip) 0 25%,
+            transparent 0 50%
+          )
+          0 0 / 12px 12px;
+      }
+      .files .path {
+        color: var(--mute);
+        word-break: break-all;
+        display: block;
+        margin-top: 2px;
+      }
+      .log {
+        font:
+          12px/1.5 ui-monospace,
+          Consolas,
+          monospace;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+        max-height: 260px;
+        overflow: auto;
+        white-space: pre-wrap;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 5px 6px;
+        border-bottom: 1px solid var(--line);
+        vertical-align: middle;
+      }
+      th {
+        color: var(--mute);
+        font-weight: 550;
+      }
+      td img {
+        width: 40px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 4px;
+      }
+      .err {
+        color: var(--bad);
+        font-size: 13px;
+      }
+      #notice {
+        position: fixed;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: var(--bad);
+        color: #fff;
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        max-width: 80vw;
+        z-index: 20;
+      }
+      #notice:empty {
+        display: none;
+      }
+      .recent {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 10px;
+      }
+      .recent .item {
+        cursor: pointer;
+        font-size: 11.5px;
+        color: var(--mute);
+      }
+      .recent .item .img {
+        aspect-ratio: 4 / 5;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--chip) center / cover no-repeat;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      details > summary {
+        cursor: pointer;
+        color: var(--mute);
+        font-size: 13px;
+      }
+      .muted {
+        color: var(--mute);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <h1>Poster studio</h1>
+        <span class="muted"
+          >Test the full pipeline: uploads go to the media bucket, the poster is
+          made by the queue</span
+        >
+        <div class="links">
+          <a href="/catalog">Catalog</a>
+          <a href="/playground">Playground</a>
+          <a href="/docs">API docs</a>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- The request -->
+      <div>
+        <form id="form" class="panel" autocomplete="off">
+          <h2>1. Person and prompt</h2>
+          <p class="hint">
+            The character photo is required. Every file you attach is stored in
+            the media bucket under <code>creations/&lt;id&gt;/</code>.
+          </p>
+          <label class="drop" id="character-drop">
+            <input
+              type="file"
+              id="character"
+              accept="image/png,image/jpeg,image/webp"
+            />
+            <div class="thumbs" id="character-thumbs"></div>
+            <span id="character-label"
+              >Character photo: drop or click (PNG, JPEG, WebP)</span
+            >
+          </label>
+          <label class="field" style="margin-top: 10px"
+            >Prompt (any language)
+            <textarea
+              id="prompt"
+              placeholder="e.g. गणेश चतुर्थीच्या हार्दिक शुभेच्छा, from Pune"
+            ></textarea>
+          </label>
+
+          <h3>Search details</h3>
+          <p class="hint">Leave empty to read them from the prompt.</p>
+          <div class="grid2">
+            <label class="field"
+              >Party
+              <input
+                type="text"
+                id="party"
+                list="parties"
+                placeholder="from prompt"
+            /></label>
+            <label class="field"
+              >State
+              <input
+                type="text"
+                id="state"
+                list="states"
+                placeholder="from prompt"
+            /></label>
+            <label class="field"
+              >Category
+              <input
+                type="text"
+                id="category"
+                list="categories"
+                placeholder="from prompt"
+            /></label>
+            <label class="field"
+              >Language
+              <select id="language">
+                <option value="">from prompt</option>
+                <option>marathi</option>
+                <option>hindi</option>
+                <option>english</option>
+                <option>gujarati</option>
+                <option>kannada</option>
+                <option>telugu</option>
+                <option>tamil</option>
+                <option>bengali</option>
+                <option>punjabi</option>
+                <option>urdu</option>
+              </select>
+            </label>
+            <label class="field"
+              >Shape
+              <select id="aspectRatio">
+                <option value="">any</option>
+                <option>4:5</option>
+                <option>1:1</option>
+                <option>9:16</option>
+                <option>3:4</option>
+                <option>16:9</option>
+              </select>
+            </label>
+            <label class="field"
+              >Only same category and party
+              <span class="seg"
+                ><label
+                  ><input
+                    type="radio"
+                    name="strict"
+                    value="no"
+                    checked
+                  />No</label
+                ><label
+                  ><input type="radio" name="strict" value="yes" />Yes</label
+                ></span
+              >
+            </label>
+          </div>
+
+          <h3>2. Template</h3>
+          <div class="row">
+            <span id="template-choice" class="muted"
+              >Automatic: the best search result</span
+            >
+            <button type="button" class="small" id="find-templates">
+              Find templates
+            </button>
+            <button type="button" class="small" id="auto-template" hidden>
+              Use automatic
+            </button>
+          </div>
+
+          <h3>3. Leaders</h3>
+          <div class="row">
+            <span class="seg"
+              ><label
+                ><input type="radio" name="addLeaders" value="no" checked />No
+                leaders</label
+              ><label
+                ><input type="radio" name="addLeaders" value="yes" />Add
+                leaders</label
+              ></span
+            >
+          </div>
+          <div id="leaders-box" hidden>
+            <p class="hint" style="margin-top: 8px">
+              Pick catalog leaders, upload PNG cutouts, or neither (the party's
+              top leaders are used). Up to 4.
+            </p>
+            <div class="pick" id="catalog-leaders"></div>
+            <label class="drop" id="leaders-drop" style="margin-top: 8px">
+              <input type="file" id="leaders" accept="image/png" multiple />
+              <div class="thumbs" id="leaders-thumbs"></div>
+              <span>Upload leader PNGs</span>
+            </label>
+            <label class="field" style="margin-top: 8px; max-width: 220px"
+              >When none picked: how many party leaders
+              <input type="number" id="leaderCount" min="0" max="4" value="2" />
+            </label>
+          </div>
+
+          <h3>4. Logo</h3>
+          <div class="row">
+            <span class="seg"
+              ><label
+                title="Keep the template's party logo unless the prompt asks for yours"
+                ><input
+                  type="radio"
+                  name="logoMode"
+                  value="auto"
+                  checked
+                />Auto</label
+              ><label title="Always use your logo"
+                ><input type="radio" name="logoMode" value="own" />Own
+                logo</label
+              ><label title="Keep the template as it is"
+                ><input
+                  type="radio"
+                  name="logoMode"
+                  value="template"
+                />Template's</label
+              ></span
+            >
+          </div>
+          <div id="logo-box">
+            <p class="hint" style="margin-top: 8px">
+              Upload a PNG, pick a catalog logo, or neither (the party's default
+              logo is used).
+            </p>
+            <div class="pick" id="catalog-logos"></div>
+            <label class="drop" id="logo-drop" style="margin-top: 8px">
+              <input type="file" id="logo" accept="image/png" />
+              <div class="thumbs" id="logo-thumbs"></div>
+              <span>Upload logo PNG</span>
+            </label>
+          </div>
+
+          <h3>Engine</h3>
+          <div class="row">
+            <span class="seg"
+              ><label
+                ><input
+                  type="radio"
+                  name="version"
+                  value="v2"
+                  checked
+                />v2</label
+              ><label
+                ><input type="radio" name="version" value="v1" />v1</label
+              ></span
+            >
+          </div>
+
+          <div class="row" style="margin-top: 16px">
+            <button type="submit" class="primary" id="generate">
+              Generate poster
+            </button>
+            <span class="muted" id="form-note"
+              >This is a paid run (image generation).</span
+            >
+          </div>
+          <details style="margin-top: 12px">
+            <summary>The API call this form sends</summary>
+            <pre class="log" id="call-preview"></pre>
+          </details>
+        </form>
+      </div>
+
+      <!-- Templates and the result -->
+      <div>
+        <div class="panel" id="templates-panel" hidden>
+          <div class="row" style="justify-content: space-between">
+            <h2>Templates for this request</h2>
+            <button class="small" id="close-templates">Close</button>
+          </div>
+          <p class="hint" id="templates-query"></p>
+          <div class="templates" id="templates"></div>
+        </div>
+
+        <div class="panel">
+          <div class="row" style="justify-content: space-between">
+            <h2>Result</h2>
+            <span id="status"></span>
+          </div>
+          <div id="result">
+            <div class="placeholder">
+              Fill in the form and generate a poster. Its progress, files and
+              result show here.
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="row" style="justify-content: space-between">
+            <h2>Recent creations</h2>
+            <button class="small" id="refresh-recent">Refresh</button>
+          </div>
+          <div class="recent" id="recent" style="margin-top: 10px"></div>
+        </div>
+      </div>
+    </main>
+
+    <datalist id="parties"></datalist>
+    <datalist id="states"></datalist>
+    <datalist id="categories"></datalist>
+    <div id="notice"></div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const esc = (v) =>
+        String(v ?? '').replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              '&': '&amp;',
+              '<': '&lt;',
+              '>': '&gt;',
+              '"': '&quot;',
+              "'": '&#39;',
+            })[c],
+        );
+      const money = (n) =>
+        n == null ? '—' : `$${Number(n).toFixed(n < 0.01 ? 5 : 4)}`;
+      const radio = (name) =>
+        document.querySelector(`input[name="${name}"]:checked`).value;
+      let noticeTimer = null;
+      function notice(text) {
+        $('notice').textContent = text || '';
+        clearTimeout(noticeTimer);
+        if (text) noticeTimer = setTimeout(() => notice(''), 8000);
+      }
+      async function api(path, options = {}) {
+        const response = await fetch(path, options);
+        const text = await response.text();
+        let body = null;
+        try {
+          body = text ? JSON.parse(text) : null;
+        } catch {
+          body = text;
+        }
+        if (!response.ok) {
+          const message =
+            (body && (body.message || body.error)) ||
+            `${response.status} ${response.statusText}`;
+          throw new Error(
+            Array.isArray(message) ? message.join('; ') : message,
+          );
+        }
+        return body;
+      }
+
+      // ---- Files ----------------------------------------------------------------------------------------
+      const files = { character: null, logo: null, leaders: [] };
+      function preview(list, box, onRemove) {
+        box.innerHTML = '';
+        list.forEach((file, index) => {
+          const figure = document.createElement('figure');
+          const img = document.createElement('img');
+          img.src = URL.createObjectURL(file);
+          img.title = `${file.name} (${(file.size / 1024).toFixed(0)} KB)`;
+          const x = document.createElement('button');
+          x.type = 'button';
+          x.className = 'x';
+          x.textContent = '×';
+          x.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            onRemove(index);
+          });
+          figure.append(img, x);
+          box.append(figure);
+        });
+      }
+      function renderFiles() {
+        preview(
+          files.character ? [files.character] : [],
+          $('character-thumbs'),
+          () => {
+            files.character = null;
+            renderFiles();
+          },
+        );
+        $('character-label').textContent = files.character
+          ? files.character.name
+          : 'Character photo: drop or click (PNG, JPEG, WebP)';
+        preview(files.logo ? [files.logo] : [], $('logo-thumbs'), () => {
+          files.logo = null;
+          renderFiles();
+        });
+        preview(files.leaders, $('leaders-thumbs'), (i) => {
+          files.leaders.splice(i, 1);
+          renderFiles();
+        });
+        if (files.logo) chosenLogo = null;
+        renderCatalog();
+        renderCall();
+      }
+      function dropZone(zone, input, take) {
+        input.addEventListener('change', () => {
+          take([...input.files]);
+          input.value = '';
+        });
+        zone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          zone.classList.add('over');
+        });
+        zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+        zone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          zone.classList.remove('over');
+          take(
+            [...e.dataTransfer.files].filter((f) =>
+              f.type.startsWith('image/'),
+            ),
+          );
+        });
+      }
+      dropZone($('character-drop'), $('character'), (list) => {
+        if (list[0]) files.character = list[0];
+        renderFiles();
+      });
+      dropZone($('logo-drop'), $('logo'), (list) => {
+        if (list[0]) {
+          if (list[0].type !== 'image/png')
+            return notice('The logo must be a PNG');
+          files.logo = list[0];
+        }
+        renderFiles();
+      });
+      dropZone($('leaders-drop'), $('leaders'), (list) => {
+        const pngs = list.filter((f) => f.type === 'image/png');
+        if (pngs.length < list.length)
+          notice('Leader images must be PNG: the others were skipped');
+        files.leaders = [...files.leaders, ...pngs].slice(
+          0,
+          4 - chosenLeaders.size,
+        );
+        renderFiles();
+      });
+
+      // ---- Catalog leaders and logos -------------------------------------------------------------------
+      let catalogLeaders = [];
+      let catalogLogos = [];
+      const chosenLeaders = new Set();
+      let chosenLogo = null;
+      let chosenTemplate = null;
+
+      async function loadCatalog() {
+        const party = $('party').value.trim();
+        const q = party ? `?party=${encodeURIComponent(party)}` : '';
+        try {
+          [catalogLeaders, catalogLogos] = await Promise.all([
+            api(`/catalog/leaders${q}`),
+            api(`/catalog/logos${q}`),
+          ]);
+          catalogLeaders = catalogLeaders.filter(
+            (x) => x.status === 'done' && x.active !== false,
+          );
+          catalogLogos = catalogLogos.filter(
+            (x) => x.status === 'done' && x.active !== false,
+          );
+        } catch (error) {
+          notice(`Catalog: ${error.message}`);
+        }
+        for (const id of [...chosenLeaders])
+          if (!catalogLeaders.some((l) => l.id === id))
+            chosenLeaders.delete(id);
+        if (chosenLogo && !catalogLogos.some((l) => l.id === chosenLogo))
+          chosenLogo = null;
+        renderCatalog();
+        renderCall();
+      }
+      function renderCatalog() {
+        $('catalog-leaders').innerHTML = catalogLeaders.length
+          ? catalogLeaders
+              .map(
+                (
+                  l,
+                ) => `<div class="item ${chosenLeaders.has(l.id) ? 'on' : ''}" data-leader="${l.id}">
+                  <img loading="lazy" src="${esc(l.imageUrl)}" alt=""><div>${esc(l.name || l.party)}</div></div>`,
+              )
+              .join('')
+          : `<span class="muted" style="font-size: 12.5px">No catalog leaders${$('party').value.trim() ? ' for this party' : ''}.</span>`;
+        $('catalog-logos').innerHTML = catalogLogos.length
+          ? catalogLogos
+              .map(
+                (
+                  l,
+                ) => `<div class="item ${chosenLogo === l.id ? 'on' : ''}" data-logo="${l.id}">
+                  <img loading="lazy" src="${esc(l.imageUrl)}" alt=""><div>${esc(l.party)}${l.isDefault ? ' · default' : ''}</div></div>`,
+              )
+              .join('')
+          : `<span class="muted" style="font-size: 12.5px">No catalog logos${$('party').value.trim() ? ' for this party' : ''}.</span>`;
+      }
+      $('catalog-leaders').addEventListener('click', (e) => {
+        const item = e.target.closest('[data-leader]');
+        if (!item) return;
+        const id = item.dataset.leader;
+        if (chosenLeaders.has(id)) chosenLeaders.delete(id);
+        else if (chosenLeaders.size + files.leaders.length < 4)
+          chosenLeaders.add(id);
+        else return notice('At most 4 leaders');
+        renderCatalog();
+        renderCall();
+      });
+      $('catalog-logos').addEventListener('click', (e) => {
+        const item = e.target.closest('[data-logo]');
+        if (!item) return;
+        if (files.logo)
+          return notice('Remove the uploaded logo to pick a catalog one');
+        chosenLogo =
+          chosenLogo === item.dataset.logo ? null : item.dataset.logo;
+        renderCatalog();
+        renderCall();
+      });
+
+      async function loadAffiliations() {
+        try {
+          const a = await api('/catalog/affiliations');
+          $('parties').innerHTML = a.parties
+            .map((p) => `<option value="${esc(p)}">`)
+            .join('');
+          $('states').innerHTML = a.states
+            .map((p) => `<option value="${esc(p)}">`)
+            .join('');
+          const categories = [
+            ...new Set([
+              'Festive',
+              'Birthday',
+              'Death Anniversary',
+              ...(a.categories || []),
+            ]),
+          ];
+          $('categories').innerHTML = categories
+            .map((p) => `<option value="${esc(p)}">`)
+            .join('');
+        } catch (error) {
+          notice(error.message);
+        }
+      }
+
+      // ---- The request ---------------------------------------------------------------------------------
+      function fields() {
+        const f = {
+          prompt: $('prompt').value.trim(),
+          version: radio('version'),
+          party: $('party').value.trim(),
+          state: $('state').value.trim(),
+          category: $('category').value.trim(),
+          language: $('language').value,
+          aspectRatio: $('aspectRatio').value,
+          strict: radio('strict'),
+          addLeaders: radio('addLeaders'),
+          logoMode: radio('logoMode'),
+        };
+        if (chosenTemplate) f.templateId = chosenTemplate;
+        if (f.addLeaders === 'yes') {
+          if (chosenLeaders.size) f.leaderIds = [...chosenLeaders].join(',');
+          f.leaderCount = $('leaderCount').value || '2';
+        }
+        if (chosenLogo && f.logoMode !== 'template') f.logoId = chosenLogo;
+        for (const key of Object.keys(f)) if (f[key] === '') delete f[key];
+        return f;
+      }
+      function renderCall() {
+        const f = fields();
+        const lines = ['POST /v1/creations   (multipart/form-data)', ''];
+        lines.push(
+          `character = <file ${files.character ? files.character.name : '(required)'}>`,
+        );
+        if (files.logo && f.logoMode !== 'template')
+          lines.push(`logo = <file ${files.logo.name}>`);
+        if (f.addLeaders === 'yes')
+          for (const l of files.leaders)
+            lines.push(`leaders = <file ${l.name}>`);
+        for (const [k, v] of Object.entries(f)) lines.push(`${k} = ${v}`);
+        $('call-preview').textContent = lines.join('\n');
+      }
+      $('form').addEventListener('input', renderCall);
+      $('form').addEventListener('change', (e) => {
+        if (e.target.name === 'addLeaders')
+          $('leaders-box').hidden = radio('addLeaders') !== 'yes';
+        if (e.target.name === 'logoMode')
+          $('logo-box').hidden = radio('logoMode') === 'template';
+        renderCall();
+      });
+      let partyTimer = null;
+      $('party').addEventListener('input', () => {
+        clearTimeout(partyTimer);
+        partyTimer = setTimeout(loadCatalog, 400);
+      });
+
+      // ---- Template search -----------------------------------------------------------------------------
+      const fitTags = (fit) =>
+        Object.entries(fit)
+          .filter(([, v]) => v !== 'any')
+          .map(([k, v]) => `<span class="fit ${v}">${k} ${v}</span>`)
+          .join('');
+      $('find-templates').addEventListener('click', async () => {
+        const f = fields();
+        const body = { prompt: f.prompt || '', limit: 24 };
+        for (const key of [
+          'party',
+          'state',
+          'category',
+          'language',
+          'aspectRatio',
+        ])
+          if (f[key]) body[key] = f[key];
+        body.addLeaders = f.addLeaders === 'yes';
+        body.strict = f.strict === 'yes';
+        $('find-templates').disabled = true;
+        try {
+          const r = await api('/v1/templates/search', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          const q = r.query;
+          const read = ['party', 'state', 'category', 'language']
+            .map(
+              (k) =>
+                `${k}: <b>${esc(q[k] ?? '—')}</b>${q.from?.[k] && q.from[k] !== 'none' ? ` <span class="muted">(${q.from[k]})</span>` : ''}`,
+            )
+            .join(' · ');
+          $('templates-query').innerHTML =
+            `${read} · ${q.semantic ? 'meaning + keywords' : 'keywords only'} · ${r.total} templates considered. Click one to use it.`;
+          $('templates').innerHTML = r.results.length
+            ? r.results
+                .map(
+                  (
+                    t,
+                    i,
+                  ) => `<div class="tpl ${chosenTemplate === t.id ? 'on' : ''}" data-template="${t.id}" data-name="${esc(t.sourceName)}">
+                    <img loading="lazy" src="${esc(t.imageUrl)}" alt="">
+                    <div class="b"><span class="score">#${i + 1} · ${t.score}</span> <span class="muted">${esc(t.category ?? '')}</span>
+                    <div class="muted">${esc([t.occasion, t.party, t.state].filter(Boolean).join(' · '))}</div>
+                    <div>${fitTags(t.fit)}</div>
+                    <div class="muted">meaning ${t.breakdown.semantic == null ? '—' : t.breakdown.semantic.toFixed(2)} · words ${t.breakdown.keyword.toFixed(2)}</div></div></div>`,
+                )
+                .join('')
+            : '<div class="muted">No templates match. Try without “only same category and party”.</div>';
+          $('templates-panel').hidden = false;
+          $('templates-panel').scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          });
+        } catch (error) {
+          notice(error.message);
+        } finally {
+          $('find-templates').disabled = false;
+        }
+      });
+      $('templates').addEventListener('click', (e) => {
+        const card = e.target.closest('[data-template]');
+        if (!card) return;
+        chosenTemplate = card.dataset.template;
+        document
+          .querySelectorAll('.tpl')
+          .forEach((t) => t.classList.toggle('on', t === card));
+        $('template-choice').textContent = `Chosen: ${card.dataset.name}`;
+        $('auto-template').hidden = false;
+        renderCall();
+      });
+      $('auto-template').addEventListener('click', () => {
+        chosenTemplate = null;
+        document
+          .querySelectorAll('.tpl')
+          .forEach((t) => t.classList.remove('on'));
+        $('template-choice').textContent = 'Automatic: the best search result';
+        $('auto-template').hidden = true;
+        renderCall();
+      });
+      $('close-templates').addEventListener(
+        'click',
+        () => ($('templates-panel').hidden = true),
+      );
+
+      // ---- Submit and follow ---------------------------------------------------------------------------
+      $('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!files.character) return notice('Add a character photo');
+        const f = fields();
+        if (!f.prompt || f.prompt.length < 3)
+          return notice('Write a prompt (3 characters or more)');
+        const form = new FormData();
+        form.append('character', files.character);
+        if (files.logo && f.logoMode !== 'template')
+          form.append('logo', files.logo);
+        if (f.addLeaders === 'yes')
+          for (const l of files.leaders) form.append('leaders', l);
+        for (const [k, v] of Object.entries(f)) form.append(k, v);
+        $('generate').disabled = true;
+        $('form-note').textContent = 'Uploading to the media bucket…';
+        try {
+          const created = await api('/v1/creations', {
+            method: 'POST',
+            body: form,
+          });
+          $('form-note').textContent = `Queued as ${created.id}`;
+          follow(created.id);
+        } catch (error) {
+          notice(error.message);
+          $('form-note').textContent = 'This is a paid run (image generation).';
+        } finally {
+          $('generate').disabled = false;
+        }
+      });
+
+      let followTimer = null;
+      let followed = null;
+      async function follow(id) {
+        clearTimeout(followTimer);
+        followed = id;
+        try {
+          const c = await api(`/v1/creations/${id}`);
+          if (followed !== id) return;
+          renderCreation(c);
+          if (c.status === 'pending' || c.status === 'processing')
+            followTimer = setTimeout(() => follow(id), 3000);
+          else loadRecent();
+        } catch (error) {
+          notice(error.message);
+        }
+      }
+
+      const fileTile = (label, url, path) =>
+        url
+          ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(url)}" alt=""><b>${esc(label)}</b><span class="path">${esc(path)}</span></a>`
+          : '';
+
+      function renderCreation(c) {
+        const elapsed =
+          ((c.finishedAt ? new Date(c.finishedAt) : new Date()) -
+            new Date(c.createdAt)) /
+          1000;
+        $('status').innerHTML =
+          `<span class="pill ${c.status}">${c.status}</span> <span class="muted">${elapsed.toFixed(0)} s</span>`;
+        const poster = c.resultUrl
+          ? `<a href="${esc(c.resultUrl)}" target="_blank" rel="noopener"><img src="${esc(c.resultUrl)}" alt="Generated poster"></a>`
+          : `<div class="placeholder">${
+              c.status === 'failed'
+                ? `<div class="err">${esc(c.error || 'Failed')}</div>`
+                : c.status === 'pending'
+                  ? 'Waiting in the queue…'
+                  : 'Making the poster… (about 1–2 minutes)'
+            }</div>`;
+        const opts = c.options || {};
+        const facts = [
+          ['Creation', `<code>${esc(c.id)}</code>`],
+          ['Prompt', esc(c.prompt)],
+          [
+            'Party / state',
+            esc([c.party, c.state].filter(Boolean).join(' · ') || '—'),
+          ],
+          [
+            'Category / language',
+            esc([c.category, c.language].filter(Boolean).join(' · ') || '—'),
+          ],
+          [
+            'Template',
+            c.template
+              ? `${esc(c.template.sourceName)} <span class="muted">(${c.templateChosen ? 'chosen' : 'searched'}${c.template.occasion ? ` · ${esc(c.template.occasion)}` : ''})</span>`
+              : c.status === 'done' || c.status === 'failed'
+                ? '—'
+                : '<span class="muted">searching…</span>',
+          ],
+          [
+            'Leaders',
+            c.addLeaders
+              ? `${c.leaderIds.length} from catalog · ${c.leaderPaths.length} uploaded`
+              : 'none',
+          ],
+          ['Logo mode', esc(c.logoMode)],
+          [
+            'Logo decision',
+            c.logoDecision
+              ? `<b>${esc(c.logoDecision.mode)}</b>: ${esc(c.logoDecision.reason)}`
+              : '—',
+          ],
+          ['Cost', money(c.costUsd)],
+          [
+            'Time',
+            c.durationMs ? `${(c.durationMs / 1000).toFixed(1)} s` : '—',
+          ],
+          ['Options sent', `<code>${esc(JSON.stringify(opts))}</code>`],
+        ];
+        const tiles = [
+          fileTile('Result', c.resultUrl, c.resultPath),
+          fileTile('Draft', c.draftUrl, c.draftPath),
+          fileTile('Template', c.template?.imageUrl, c.template?.mediaPath),
+          fileTile('Character', c.characterUrl, c.characterPath),
+          fileTile('Logo', c.logoUrl, c.logoPath),
+          ...c.leaderPaths.map((p, i) =>
+            fileTile(`Leader ${i + 1}`, c.leaderUrls?.[i], p),
+          ),
+        ].join('');
+        const ranked = c.search?.results || [];
+        const searchTable = ranked.length
+          ? `<details open><summary>Template search: ${c.search.total} considered, top ${ranked.length}</summary>
+              <table><tr><th></th><th>#</th><th>Template</th><th>Score</th><th>Fit</th><th>Meaning</th><th>Words</th></tr>
+              ${ranked
+                .map(
+                  (
+                    t,
+                    i,
+                  ) => `<tr${c.template?.id === t.id ? ' style="font-weight:600"' : ''}>
+                    <td>${c.searchImageUrls?.[t.id] ? `<img loading="lazy" src="${esc(c.searchImageUrls[t.id])}" alt="">` : ''}</td>
+                    <td>${i + 1}</td><td>${esc(t.sourceName)}<div class="muted">${esc([t.category, t.occasion, t.party, t.state].filter(Boolean).join(' · '))}</div></td>
+                    <td>${t.score}</td><td>${fitTags(t.fit)}</td>
+                    <td>${t.breakdown.semantic == null ? '—' : t.breakdown.semantic.toFixed(2)}</td><td>${t.breakdown.keyword.toFixed(2)}</td></tr>`,
+                )
+                .join('')}</table></details>`
+          : '';
+        $('result').innerHTML = `
+          <div class="result">
+            <div class="poster">${poster}</div>
+            <div><dl class="kv">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>
+          </div>
+          <h3 style="font-size: 13px; color: var(--mute); margin: 16px 0 8px">Files in the media bucket</h3>
+          <div class="files">${tiles || '<span class="muted">—</span>'}</div>
+          <div style="margin-top: 14px">${searchTable}</div>
+          ${c.log?.length ? `<details style="margin-top: 10px"><summary>Log (${c.log.length} lines)</summary><div class="log">${esc(c.log.join('\n'))}</div></details>` : ''}
+          ${c.plan ? `<details style="margin-top: 10px"><summary>Plan</summary><div class="log">${esc(JSON.stringify(c.plan, null, 2))}</div></details>` : ''}
+          ${c.attempts ? `<details style="margin-top: 10px"><summary>Attempts</summary><div class="log">${esc(JSON.stringify(c.attempts, null, 2))}</div></details>` : ''}`;
+      }
+
+      // ---- Recent --------------------------------------------------------------------------------------
+      async function loadRecent() {
+        try {
+          const { items } = await api('/v1/creations?take=18');
+          $('recent').innerHTML = items.length
+            ? items
+                .map(
+                  (c) => `<div class="item" data-creation="${c.id}">
+                    <div class="img" style="${c.resultUrl ? `background-image:url('${esc(c.resultUrl)}')` : ''}">${c.resultUrl ? '' : `<span class="pill ${c.status}">${c.status}</span>`}</div>
+                    <div>${esc(c.prompt.slice(0, 40))}</div><div>${new Date(c.createdAt).toLocaleString()} · ${money(c.costUsd)}</div></div>`,
+                )
+                .join('')
+            : '<span class="muted">No creations yet.</span>';
+        } catch (error) {
+          $('recent').innerHTML =
+            `<span class="err">${esc(error.message)}</span>`;
+        }
+      }
+      $('recent').addEventListener('click', (e) => {
+        const item = e.target.closest('[data-creation]');
+        if (item) {
+          follow(item.dataset.creation);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+      $('refresh-recent').addEventListener('click', loadRecent);
+
+      loadAffiliations();
+      loadCatalog();
+      loadRecent();
+      renderCall();
+      const fromUrl = new URLSearchParams(location.search).get('id');
+      if (fromUrl) follow(fromUrl);
+    </script>
+  </body>
+</html>

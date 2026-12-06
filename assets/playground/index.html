@@ -1,0 +1,1115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Poster playground</title>
+    <style>
+      :root {
+        --bg: #f6f6f4;
+        --card: #fff;
+        --fg: #1c1c1e;
+        --mute: #6c6c70;
+        --line: #e2e2de;
+        --accent: #d9480f;
+        --ok: #2b8a3e;
+        --bad: #c92a2a;
+        --warn: #e67700;
+        --chip: #f1f1ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141415;
+          --card: #1d1d1f;
+          --fg: #ececee;
+          --mute: #9a9aa0;
+          --line: #2e2e31;
+          --chip: #2a2a2d;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          14px/1.5 system-ui,
+          'Segoe UI',
+          'Nirmala UI',
+          sans-serif;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      .bar {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        gap: 24px;
+      }
+      .bar h1 {
+        font-size: 16px;
+        margin: 0;
+        font-weight: 650;
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+      }
+      .tab {
+        border: 0;
+        background: none;
+        color: var(--mute);
+        font: inherit;
+        font-weight: 550;
+        padding: 8px 14px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+      .tab.on {
+        background: var(--card);
+        color: var(--fg);
+        box-shadow: 0 0 0 1px var(--line);
+      }
+      main {
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+      .pane {
+        display: none;
+      }
+      .pane.on {
+        display: block;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 20px;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 0 0 4px;
+      }
+      h3 {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--mute);
+        margin: 18px 0 8px;
+        font-weight: 600;
+      }
+      .mute {
+        color: var(--mute);
+      }
+      .small {
+        font-size: 12.5px;
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .grid {
+        display: grid;
+        gap: 18px;
+      }
+      .refs {
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        margin-top: 18px;
+      }
+      button.primary {
+        background: var(--accent);
+        color: #fff;
+        border: 0;
+        border-radius: 9px;
+        padding: 10px 18px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.primary:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button.ghost {
+        background: none;
+        border: 1px solid var(--line);
+        color: var(--fg);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font: inherit;
+        font-size: 12.5px;
+        cursor: pointer;
+      }
+      .drop {
+        border: 1.5px dashed var(--line);
+        border-radius: 12px;
+        padding: 18px;
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      input[type='file'] {
+        font: inherit;
+        font-size: 13px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 90px;
+        font: inherit;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--fg);
+        resize: vertical;
+      }
+      select {
+        font: inherit;
+        padding: 7px 10px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--fg);
+      }
+      .thumb {
+        width: 100%;
+        aspect-ratio: 4/5;
+        object-fit: contain;
+        background: #0001;
+        border-radius: 10px;
+        display: block;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin: 8px 0;
+      }
+      .chip {
+        background: var(--chip);
+        border-radius: 99px;
+        padding: 2px 9px;
+        font-size: 12px;
+      }
+      .chip.k {
+        font-size: 11.5px;
+        color: var(--mute);
+      }
+      details {
+        margin-top: 10px;
+      }
+      summary {
+        cursor: pointer;
+        color: var(--mute);
+        font-size: 13px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12.5px;
+        margin-top: 6px;
+      }
+      th {
+        text-align: left;
+        color: var(--mute);
+        font-weight: 500;
+        border-bottom: 1px solid var(--line);
+        padding: 5px 6px;
+      }
+      td {
+        border-bottom: 1px solid var(--line);
+        padding: 6px;
+        vertical-align: top;
+      }
+      .dev {
+        font-family: 'Nirmala UI', 'Mangal', system-ui, sans-serif;
+        white-space: pre-line;
+      }
+      pre {
+        white-space: pre-wrap;
+        font:
+          12px/1.5 ui-monospace,
+          Consolas,
+          monospace;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px;
+        max-height: 420px;
+        overflow: auto;
+      }
+      .status {
+        font-size: 13px;
+        margin-top: 10px;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      .bad {
+        color: var(--bad);
+      }
+      .warn {
+        color: var(--warn);
+      }
+      .create {
+        grid-template-columns: 380px 1fr;
+        align-items: start;
+      }
+      @media (max-width: 980px) {
+        .create {
+          grid-template-columns: 1fr;
+        }
+      }
+      .field {
+        margin-bottom: 14px;
+      }
+      .field label {
+        display: block;
+        font-weight: 600;
+        margin-bottom: 6px;
+        font-size: 13px;
+      }
+      .previews {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 6px;
+      }
+      .previews img {
+        height: 64px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+      }
+      .result {
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      @media (max-width: 760px) {
+        .result {
+          grid-template-columns: 1fr;
+        }
+      }
+      .poster {
+        width: 100%;
+        border-radius: 10px;
+        display: block;
+        border: 1px solid var(--line);
+      }
+      .label {
+        font-size: 12px;
+        color: var(--mute);
+        margin: 6px 0 0;
+      }
+      .stat {
+        display: flex;
+        gap: 18px;
+        flex-wrap: wrap;
+        margin: 6px 0 2px;
+      }
+      .stat div b {
+        display: block;
+        font-size: 18px;
+      }
+      .stat div span {
+        font-size: 12px;
+        color: var(--mute);
+      }
+      .spin {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        border: 2px solid var(--line);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: s 1s linear infinite;
+        vertical-align: -2px;
+        margin-right: 6px;
+      }
+      @keyframes s {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .runs {
+        display: flex;
+        gap: 10px;
+        overflow-x: auto;
+        padding-bottom: 6px;
+      }
+      .runs button {
+        border: 1px solid var(--line);
+        background: var(--card);
+        border-radius: 10px;
+        padding: 6px;
+        cursor: pointer;
+        width: 120px;
+        flex: none;
+        text-align: left;
+        color: var(--fg);
+        font: inherit;
+        font-size: 11.5px;
+      }
+      .runs img {
+        width: 100%;
+        border-radius: 6px;
+        display: block;
+        margin-bottom: 4px;
+      }
+      .empty {
+        padding: 40px;
+        text-align: center;
+        color: var(--mute);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="bar">
+        <h1>Poster playground</h1>
+        <nav class="tabs">
+          <button class="tab on" data-tab="extract">Extraction</button
+          ><button class="tab" data-tab="create">Creation</button>
+        </nav>
+        <span class="mute small" id="count"></span>
+      </div>
+    </header>
+    <main>
+      <section class="pane on" id="extract">
+        <div class="card">
+          <h2>Add reference posters</h2>
+          <p class="mute small" style="margin: 0 0 12px">
+            Each image is read by the reference model and stored with what it
+            found: occasion, keywords, people, text blocks and their styles,
+            leader and logo spots, and what must be removed. Takes 30–90 seconds
+            per image.
+          </p>
+          <div class="drop">
+            <input
+              type="file"
+              id="refFiles"
+              accept="image/png,image/jpeg,image/webp"
+              multiple
+            />
+            <button class="primary" id="extractBtn">Extract</button>
+          </div>
+          <div class="status" id="extractStatus"></div>
+        </div>
+        <div class="grid refs" id="refs"></div>
+      </section>
+
+      <section class="pane" id="create">
+        <div class="grid create">
+          <div class="card">
+            <h2>New poster</h2>
+            <p class="mute small" style="margin: 0 0 14px">
+              Describe the poster. Put any exact words in quotes; anything
+              missing is written for you.
+            </p>
+            <div class="field">
+              <label for="prompt">Prompt</label>
+              <textarea
+                id="prompt"
+                placeholder='e.g. Birthday poster for Kunal Panchal, BJP Yuva Morcha karyakarta, in Marathi. Greeting: "वाढदिवसाच्या हार्दिक शुभेच्छा!"'
+              ></textarea>
+            </div>
+            <div class="field">
+              <label for="version">Pipeline</label>
+              <select id="version">
+                <option value="v2">
+                  v2 — measure assets, place logo and leaders, blend
+                </option>
+                <option value="v1">
+                  v1 — send reference and assets as they are
+                </option>
+              </select>
+            </div>
+            <div class="field row" style="gap: 12px">
+              <label class="small"
+                >Party
+                <input
+                  id="want_party"
+                  list="partyList"
+                  placeholder="from the prompt"
+                  style="width: 150px"
+              /></label>
+              <label class="small"
+                >State
+                <input
+                  id="want_state"
+                  list="stateList"
+                  placeholder="from the prompt"
+                  style="width: 170px"
+              /></label>
+              <div class="small mute" style="flex-basis: 100%">
+                Search prefers references of this party first, then this state.
+                Left empty, they are taken from the prompt when it names them.
+              </div>
+            </div>
+            <div class="field">
+              <label>Reference</label>
+              <select id="refPick">
+                <option value="">Pick by search</option>
+              </select>
+              <div
+                class="small mute"
+                id="searchPreview"
+                style="margin-top: 6px"
+              ></div>
+            </div>
+            <div class="field">
+              <label for="character"
+                >Character photo <span class="bad">*</span></label
+              >
+              <input type="file" id="character" accept="image/*" />
+              <div class="previews" id="characterPrev"></div>
+            </div>
+            <div class="field">
+              <label for="logo">Party logo (PNG)</label>
+              <input type="file" id="logo" accept="image/png" />
+              <div class="previews" id="logoPrev"></div>
+              <div class="small mute" style="margin-top: 4px">
+                If the reference already has a party logo, that one is kept.
+                Yours replaces it, in the same spot, only when the prompt asks
+                for it (e.g. "use our logo"). With no logo in the reference,
+                yours goes small in a top corner.
+              </div>
+            </div>
+            <div class="field">
+              <label>Party leaders</label>
+              <label class="small"
+                ><input type="radio" name="addLeaders" value="no" checked /> No
+                leaders</label
+              >
+              <label class="small" style="margin-left: 14px"
+                ><input type="radio" name="addLeaders" value="yes" /> Add
+                leaders</label
+              >
+              <div id="leadersField" hidden style="margin-top: 8px">
+                <input type="file" id="leaders" accept="image/png" multiple />
+                <div class="previews" id="leadersPrev"></div>
+                <div class="small mute" style="margin-top: 4px">
+                  PNG only, up to 4. A transparent cut-out is used as it is; a
+                  photo is cut out of its background once (about $0.05 per
+                  leader, then cached). They go small in a top corner, clear of
+                  people, in the poster's style and colours.
+                </div>
+                <button id="leadersPreviewBtn" style="margin-top: 8px">
+                  Preview leaders on the reference
+                </button>
+                <div class="status small" id="leadersPreviewStatus"></div>
+              </div>
+            </div>
+            <button class="primary" id="createBtn">Create poster</button>
+            <div class="status" id="createStatus"></div>
+          </div>
+          <div>
+            <div class="card" id="result">
+              <div class="empty">
+                The poster, its checks and the prompt that made it show up here.
+              </div>
+            </div>
+            <h3>Earlier runs</h3>
+            <div class="runs" id="runs"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const $ = (s, el = document) => el.querySelector(s);
+      const esc = (v) =>
+        String(v ?? '').replace(
+          /[&<>"]/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
+        );
+      const file = (key) => `/playground/file?key=${encodeURIComponent(key)}`;
+      const money = (v) => (v == null ? '—' : `$${Number(v).toFixed(3)}`);
+      const secs = (ms) => `${Math.round(ms / 1000)}s`;
+      let references = [];
+
+      document.querySelectorAll('.tab').forEach((tab) =>
+        tab.addEventListener('click', () => {
+          document
+            .querySelectorAll('.tab')
+            .forEach((t) => t.classList.toggle('on', t === tab));
+          document
+            .querySelectorAll('.pane')
+            .forEach((p) => p.classList.toggle('on', p.id === tab.dataset.tab));
+        }),
+      );
+
+      // The page talks to the app that serves it; opened as a file it has no server to call.
+      const served =
+        location.protocol === 'http:' || location.protocol === 'https:';
+      if (!served)
+        document.body.insertAdjacentHTML(
+          'afterbegin',
+          '<div style="background:#c92a2a;color:#fff;padding:10px 24px;font-weight:600">This page was opened as a file. Open it from the running app instead: http://localhost:3000/playground</div>',
+        );
+
+      async function api(path, options) {
+        if (!served)
+          throw new Error(
+            'Open the page from the app: http://localhost:3000/playground',
+          );
+        const response = await fetch(path, options);
+        const body =
+          response.status === 204
+            ? null
+            : await response.json().catch(() => null);
+        if (!response.ok)
+          throw new Error(
+            body?.message ??
+              body?.error?.message ??
+              `${response.status} ${response.statusText}`,
+          );
+        return body;
+      }
+
+      /* ---------- Extraction ---------- */
+      function table(rows, columns) {
+        if (!rows?.length) return '<p class="mute small">none</p>';
+        return `<table><tr>${columns.map(([h]) => `<th>${h}</th>`).join('')}</tr>${rows
+          .map(
+            (r) =>
+              `<tr>${columns.map(([, f, cls]) => `<td class="${cls ?? ''}">${f(r)}</td>`).join('')}</tr>`,
+          )
+          .join('')}</table>`;
+      }
+
+      // Where a party or state value came from: extraction, by hand, or nowhere yet.
+      function sourceTag(value, edited) {
+        if (edited) return '<span class="mute">(by hand)</span>';
+        if (value) return '<span class="mute">(extracted)</span>';
+        return '<span class="warn">(empty)</span>';
+      }
+
+      async function loadAffiliations() {
+        const { parties, states } = await api('/playground/affiliations');
+        const options = (list) =>
+          list.map((v) => `<option value="${esc(v)}">`).join('');
+        document.body.insertAdjacentHTML(
+          'beforeend',
+          `<datalist id="partyList">${options(parties)}</datalist><datalist id="stateList">${options(states)}</datalist>`,
+        );
+      }
+
+      function referenceCard(r) {
+        const a = r.analysis;
+        return `<div class="card">
+    <img class="thumb" src="${file(r.imageKey)}" alt="">
+    <div class="row" style="justify-content:space-between;margin-top:10px"><b>${esc(r.fileName)}</b>
+      <button class="ghost" data-del="${r.id}">Delete</button></div>
+    <div class="chips"><span class="chip">${esc(a.poster_type)}</span><span class="chip">${esc(a.occasion)}</span>
+      ${a.languages.map((l) => `<span class="chip">${esc(l)}</span>`).join('')}<span class="chip">${esc(a.aspect_ratio)}</span>
+      <span class="chip">${a.people.length} people</span><span class="chip">${a.text_blocks.length} texts</span></div>
+    <div class="row affiliation" data-ref="${r.id}" style="gap:8px;margin-top:8px;flex-wrap:wrap;align-items:flex-end">
+      <label class="small">Party ${sourceTag(a.party, r.edited?.party)}<br>
+        <input list="partyList" data-field="party" value="${esc(a.party ?? '')}" placeholder="empty" style="width:130px"></label>
+      <label class="small">State ${sourceTag(a.state, r.edited?.state)}<br>
+        <input list="stateList" data-field="state" value="${esc(a.state ?? '')}" placeholder="empty" style="width:150px"></label>
+      <button class="ghost" data-save="${r.id}">Save</button>
+      <span class="small mute" data-saved="${r.id}"></span>
+    </div>
+    <p class="small" style="margin:6px 0">${esc(a.summary)}</p>
+    <div class="chips">${a.keywords.map((k) => `<span class="chip k">${esc(k)}</span>`).join('')}</div>
+    <p class="mute small" style="margin:4px 0 0">${esc(r.model)} · ${secs(r.durationMs)} · ${money(r.costUsd)}</p>
+    <details><summary>Everything extracted</summary>
+      <h3>Style</h3><p class="small">${esc(a.style)} · mood: ${esc(a.mood)}</p>
+      <h3>Layout</h3><p class="small">${esc(a.layout)}</p>
+      <h3>Background</h3><p class="small">${esc(a.background)}</p>
+      <h3>Colours</h3><div class="chips">${a.colours.map((c) => `<span class="chip"><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${esc(c.hex)};vertical-align:-1px"></span> ${esc(c.role)} ${esc(c.hex)}</span>`).join('')}</div>
+      <h3>People</h3>${table(a.people, [
+        ['role', (p) => esc(p.role)],
+        ['shot', (p) => esc(p.shot)],
+        ['where', (p) => esc(p.position)],
+        ['size', (p) => esc(p.size)],
+        ['treatment', (p) => esc(p.treatment)],
+        ['attire', (p) => esc(p.attire)],
+      ])}
+      <h3>Text blocks</h3>${table(a.text_blocks, [
+        [
+          'role',
+          (t) =>
+            esc(t.role) +
+            (t.specific_to_original ? ' <span class="warn">●</span>' : ''),
+        ],
+        ['text', (t) => esc(t.content), 'dev'],
+        ['style', (t) => esc(t.style)],
+      ])}
+      <p class="mute small">● specific to the original: rewritten for the new person</p>
+      <h3>Leader spots</h3>${table(a.leader_spots, [
+        ['where', (s) => esc(s.position)],
+        ['shape', (s) => esc(s.shape)],
+        ['count', (s) => esc(s.count)],
+      ])}
+      <h3>Logos</h3>${table(a.logos, [
+        ['logo', (l) => esc(l.description)],
+        ['owner', (l) => esc(l.owner)],
+        ['where', (l) => esc(l.position)],
+      ])}
+      <h3>To remove</h3><ul class="small">${a.remove.map((x) => `<li>${esc(x)}</li>`).join('') || '<li class="mute">nothing</li>'}</ul>
+      <details><summary>Raw JSON</summary><pre>${esc(JSON.stringify(a, null, 2))}</pre></details>
+    </details></div>`;
+      }
+
+      async function loadReferences() {
+        references = await api('/playground/references');
+        $('#count').textContent =
+          `${references.length} reference${references.length === 1 ? '' : 's'}`;
+        $('#refs').innerHTML =
+          references.map(referenceCard).join('') ||
+          '<div class="empty card">No references yet. Add some above.</div>';
+        const current = $('#refPick').value;
+        $('#refPick').innerHTML =
+          '<option value="">Pick by search</option>' +
+          references
+            .map(
+              (r) =>
+                `<option value="${r.id}">${esc(r.fileName)} — ${esc(r.analysis.occasion)}</option>`,
+            )
+            .join('');
+        $('#refPick').value = current;
+      }
+
+      // Save a reference's party and state by hand (an empty field clears it).
+      $('#refs').addEventListener('click', async (event) => {
+        const id = event.target.dataset?.save;
+        if (!id) return;
+        const row = event.target.closest('.affiliation');
+        const body = {};
+        for (const input of row.querySelectorAll('input[data-field]'))
+          body[input.dataset.field] = input.value.trim() || null;
+        const saved = row.querySelector(`[data-saved="${id}"]`);
+        try {
+          const record = await api(`/playground/references/${id}`, {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+          const index = references.findIndex((r) => r.id === id);
+          if (index >= 0) references[index] = record;
+          row.outerHTML = referenceCard(record).match(
+            /<div class="row affiliation"[\s\S]*?<\/div>/,
+          )[0];
+          $(`[data-saved="${id}"]`).textContent = 'Saved';
+        } catch (error) {
+          saved.innerHTML = `<span class="bad">${esc(error.message)}</span>`;
+        }
+      });
+
+      $('#refs').addEventListener('click', async (event) => {
+        const id = event.target.dataset?.del;
+        if (!id || !confirm('Delete this reference?')) return;
+        await api(`/playground/references/${id}`, { method: 'DELETE' });
+        loadReferences();
+      });
+
+      $('#extractBtn').addEventListener('click', async () => {
+        const files = [...$('#refFiles').files];
+        if (!files.length)
+          return ($('#extractStatus').innerHTML =
+            '<span class="bad">Choose one or more images first.</span>');
+        $('#extractBtn').disabled = true;
+        for (const [i, f] of files.entries()) {
+          const started = Date.now();
+          const tick = setInterval(
+            () =>
+              ($('#extractStatus').innerHTML =
+                `<span class="spin"></span>Extracting ${i + 1} of ${files.length}: ${esc(f.name)} · ${secs(Date.now() - started)}`),
+            500,
+          );
+          try {
+            const form = new FormData();
+            form.append('image', f);
+            await api('/playground/references', { method: 'POST', body: form });
+            clearInterval(tick);
+            $('#extractStatus').innerHTML =
+              `<span class="ok">Extracted ${esc(f.name)}.</span>`;
+            await loadReferences();
+          } catch (error) {
+            clearInterval(tick);
+            $('#extractStatus').innerHTML =
+              `<span class="bad">${esc(f.name)}: ${esc(error.message)}</span>`;
+          }
+        }
+        $('#extractBtn').disabled = false;
+        $('#refFiles').value = '';
+      });
+
+      /* ---------- Creation ---------- */
+      function preview(input, target) {
+        input.addEventListener('change', () => {
+          target.innerHTML = [...input.files]
+            .map((f) => `<img src="${URL.createObjectURL(f)}" alt="">`)
+            .join('');
+        });
+      }
+      preview($('#character'), $('#characterPrev'));
+      preview($('#logo'), $('#logoPrev'));
+      preview($('#leaders'), $('#leadersPrev'));
+      for (const radio of document.querySelectorAll('input[name=addLeaders]'))
+        radio.addEventListener('change', () => {
+          $('#leadersField').hidden = radio.value !== 'yes' || !radio.checked;
+        });
+
+      // Only the leaders placed on the reference: no poster is made.
+      $('#leadersPreviewBtn').addEventListener('click', async () => {
+        const status = $('#leadersPreviewStatus');
+        const files = $('#leaders').files;
+        if (!files.length)
+          return (status.innerHTML =
+            '<span class="bad">Choose leader PNGs first.</span>');
+        let referenceId = $('#refPick').value;
+        if (!referenceId) {
+          const prompt = $('#prompt').value.trim();
+          const hits = prompt
+            ? await api(searchUrl(prompt)).catch(() => [])
+            : [];
+          referenceId = hits[0] && hits[0].id;
+        }
+        if (!referenceId)
+          return (status.innerHTML =
+            '<span class="bad">Pick a reference, or type a prompt so search picks one.</span>');
+        const form = new FormData();
+        form.append('referenceId', referenceId);
+        for (const f of files) form.append('leaders', f);
+        status.textContent = 'Placing leaders…';
+        try {
+          const response = await fetch('/playground/leaders-preview', {
+            method: 'POST',
+            body: form,
+          });
+          if (!response.ok)
+            throw new Error(
+              (await response.json()).message || response.statusText,
+            );
+          const url = URL.createObjectURL(await response.blob());
+          const h = (name) => response.headers.get(name) || '';
+          status.innerHTML = `Style <b>${esc(h('x-leader-style'))}</b> · ${esc(h('x-leader-side'))} · cut-out: ${esc(h('x-leader-cutout'))} · $${esc(h('x-cost-usd'))}`;
+          $('#result').innerHTML =
+            `<h2>Leaders preview</h2><p class="mute small">The reference with only the leaders placed, as v2 places them. No poster was made.</p><img src="${url}" style="width:100%;border-radius:8px">`;
+        } catch (error) {
+          status.innerHTML = `<span class="bad">${esc(error.message)}</span>`;
+        }
+      });
+
+      // The search with the user's party and state (empty ones are taken from the prompt, if it names them).
+      function searchUrl(prompt) {
+        const query = new URLSearchParams({ prompt });
+        for (const field of ['party', 'state']) {
+          const value = $(`#want_${field}`).value.trim();
+          if (value) query.set(field, value);
+        }
+        return `/playground/search?${query}`;
+      }
+      const fitLabel = { match: '✓', unknown: '?', other: '✗' };
+      const fitText = (h) =>
+        ['party', 'state']
+          .filter((k) => h[k] !== 'any')
+          .map((k) => `${k} ${fitLabel[h[k]]}`)
+          .join(' ');
+
+      let searchTimer;
+      const runSearch = () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(async () => {
+          const prompt = $('#prompt').value.trim();
+          if (!prompt) return ($('#searchPreview').textContent = '');
+          const hits = await api(searchUrl(prompt)).catch(() => []);
+          $('#searchPreview').innerHTML =
+            hits
+              .slice(0, 3)
+              .map(
+                (h, i) =>
+                  `${i === 0 ? '<b>' : ''}${esc(h.fileName)} · ${h.score}${fitText(h) ? ` · ${fitText(h)}` : ''}${i === 0 ? '</b>' : ''}`,
+              )
+              .join(' &nbsp;·&nbsp; ') || 'no references';
+        }, 350);
+      };
+      for (const id of ['#prompt', '#want_party', '#want_state'])
+        $(id).addEventListener('input', runSearch);
+
+      function faceCell(value, min) {
+        if (value == null) return '<span class="bad">not found</span>';
+        return `<span class="${value >= min ? 'ok' : 'bad'}">${value.toFixed(2)}</span>`;
+      }
+
+      const pctBox = (b) =>
+        b
+          ? `${Math.round(b[0] * 100)}–${Math.round(b[2] * 100)}% across, ${Math.round(b[1] * 100)}–${Math.round(b[3] * 100)}% down`
+          : '—';
+
+      function v2Details(run) {
+        const a = run.assets,
+          p = run.placement;
+        if (!a || !p) return '';
+        const d = a.described;
+        return `<h3>Assets understood (v2)</h3>
+    ${table(
+      [
+        [
+          'Person photo',
+          `${a.photo.width}×${a.photo.height}px · face ${a.photo.faceHeightShare == null ? 'not found' : Math.round(a.photo.faceHeightShare * 100) + '% of its height'} · ${esc(d.person.shot)} · facing ${esc(d.person.facing)} · ${esc(d.person.attire)} · light: ${esc(d.person.lighting)}`,
+        ],
+        ...(a.logo
+          ? [
+              [
+                'Logo',
+                `${a.logo.width}×${a.logo.height}px after trim · aspect ${a.logo.aspect.toFixed(2)} · background ${esc(a.logo.background)}${d.logo ? ` · ${esc(d.logo.description)}${d.logo.text ? ` · text “${esc(d.logo.text)}”` : ''}` : ''}`,
+              ],
+            ]
+          : []),
+        ...d.leaders.map((l, i) => [`Leader ${i + 1}`, esc(l)]),
+      ],
+      [
+        ['asset', (r) => r[0]],
+        ['what was found', (r) => r[1]],
+      ],
+    )}
+    <h3>Placement (measured from the reference)</h3>
+    ${table(
+      [
+        ...p.figures.map((f, i) => [
+          `Person #${i + 1}`,
+          `${esc(f.shot)} · body ${pctBox(f.box)} · face ${f.face ? pctBox(f.face) + ` (${Math.round(f.faceHeightShare * 100)}% of height)` : 'not measured'}`,
+        ]),
+        ...(run.logoDecision
+          ? [
+              [
+                'Logo decision',
+                `<b>${esc(run.logoDecision.mode)}</b> — ${esc(run.logoDecision.reason)}`,
+              ],
+            ]
+          : []),
+        ...(p.logo
+          ? [['Logo', `${pctBox(p.logo.box)} · in the ${esc(p.logo.spot)}`]]
+          : []),
+        ...p.leaders.map((b, i) => [
+          `Leader ${i + 1}`,
+          `${pctBox(b)} · ${esc((p.leaderKinds ?? [])[i] === 'cutout' ? 'cut-out' : 'round photo')}`,
+        ]),
+      ],
+      [
+        ['what', (r) => r[0]],
+        ['where', (r) => r[1]],
+      ],
+    )}
+    ${
+      run.draftKey
+        ? `<details><summary>Draft the image model saw (reference with logo and leaders placed)</summary>
+      <img class="poster" style="max-width:420px;margin-top:8px" src="${file(run.draftKey)}" alt=""></details>`
+        : ''
+    }`;
+      }
+
+      function showRun(run) {
+        const ref = references.find((r) => r.id === run.referenceId);
+        const finalAttempt =
+          run.attempts.find((a) => a.imageKey === run.final.imageKey) ??
+          run.attempts.at(-1);
+        const textsRight = finalAttempt.check.texts.filter(
+          (t) => t.correct,
+        ).length;
+        $('#result').innerHTML = `
+    <div class="stat">
+      <div><b>${esc(run.version ?? 'v1')}</b><span>pipeline</span></div>
+      <div><b>${money(run.costUsd)}</b><span>total cost</span></div>
+      <div><b>${secs(run.durationMs)}</b><span>time</span></div>
+      <div><b class="${(finalAttempt.faces.character ?? 0) >= 0.6 ? 'ok' : 'bad'}">${finalAttempt.faces.character?.toFixed(2) ?? '—'}</b><span>face match</span></div>
+      <div><b class="${textsRight === finalAttempt.check.texts.length ? 'ok' : 'warn'}">${textsRight}/${finalAttempt.check.texts.length}</b><span>texts right</span></div>
+      <div><b>${run.final.pasted ? 'pasted' : 'generated'}</b><span>leaders and logo</span></div>
+    </div>
+    <div class="grid result" style="margin-top:14px">
+      <div><img class="poster" src="${file(run.final.imageKey)}" alt=""><p class="label">Final poster (${esc(run.final.label)})</p></div>
+      <div>${ref ? `<img class="poster" src="${file(ref.imageKey)}" alt=""><p class="label">Reference: ${esc(ref.fileName)}</p>` : '<p class="mute">Reference deleted</p>'}</div>
+    </div>
+    ${run.version === 'v2' ? v2Details(run) : ''}
+    ${
+      run.attempts.length > 1
+        ? `<h3>All attempts</h3><div class="row">${run.attempts
+            .map(
+              (a) =>
+                `<a href="${file(a.imageKey)}" target="_blank" style="width:150px"><img class="poster" src="${file(a.imageKey)}" alt=""><p class="label">${esc(a.label)}</p></a>`,
+            )
+            .join('')}</div>`
+        : ''
+    }
+    <h3>Checks</h3>
+    ${table(run.attempts, [
+      ['attempt', (a) => esc(a.label)],
+      ['person', (a) => faceCell(a.faces.character, 0.6)],
+      [
+        'leaders',
+        (a) => a.faces.leaders.map((f) => faceCell(f, 0.75)).join(' ') || '—',
+      ],
+      [
+        'logo',
+        (a) =>
+          a.check.logo_matches == null
+            ? '—'
+            : a.check.logo_matches
+              ? '<span class="ok">same</span>'
+              : '<span class="bad">changed</span>',
+      ],
+      [
+        'texts',
+        (a) =>
+          `${a.check.texts.filter((t) => t.correct).length}/${a.check.texts.length}`,
+      ],
+      [
+        'face placement',
+        (a) =>
+          (a.placement ?? [])
+            .map((p) =>
+              p.offset == null
+                ? `#${p.appearance} —`
+                : `<span class="${p.offset < 0.05 && Math.abs(1 - p.sizeRatio) < 0.25 ? 'ok' : 'warn'}">#${p.appearance} off ${Math.round(p.offset * 100)}%, size ×${p.sizeRatio}</span>`,
+            )
+            .join('<br>') || '—',
+      ],
+      ['left over', (a) => esc(a.check.leftovers.join('; ')) || '—'],
+      ['image cost', (a) => money(a.costUsd)],
+    ])}
+    <h3>Text check (final)</h3>
+    ${table(finalAttempt.check.texts, [
+      ['expected', (t) => esc(t.expected), 'dev'],
+      ['in the poster', (t) => esc(t.found), 'dev'],
+      [
+        '',
+        (t) =>
+          t.correct
+            ? '<span class="ok">✓</span>'
+            : '<span class="bad">✗</span>',
+      ],
+    ])}
+    <p class="small mute">${esc(finalAttempt.check.notes)}</p>
+    <h3>Text plan</h3>
+    ${table(run.plan.texts, [
+      ['block', (t) => esc(t.role)],
+      ['reference', (t) => esc(t.original), 'dev'],
+      [
+        'new',
+        (t) =>
+          t.new_text ? esc(t.new_text) : '<span class="mute">left out</span>',
+        'dev',
+      ],
+      ['style kept', (t) => esc(t.style)],
+    ])}
+    <h3>Removed</h3><ul class="small">${run.plan.removed.map((x) => `<li>${esc(x)}</li>`).join('') || '<li class="mute">nothing</li>'}</ul>
+    <h3>Search</h3>
+    ${table(run.search, [
+      [
+        'reference',
+        (h) =>
+          esc(h.fileName) +
+          (h.id === run.referenceId ? ' <span class="ok">← used</span>' : ''),
+      ],
+      ['score', (h) => h.score],
+      ['matched', (h) => esc(h.matched.join(', ')) || '—'],
+    ])}
+    <details><summary>Image prompt</summary><pre>${esc(run.plan.image_prompt)}</pre></details>
+    <details><summary>Image prompt without leaders and logo (fallback)</summary><pre>${esc(run.plan.image_prompt_plain)}</pre></details>
+    <details><summary>Log</summary><pre>${esc(run.log.join('\n'))}</pre></details>
+    <p class="mute small">Request: ${esc(run.prompt)}</p>`;
+      }
+
+      async function loadRuns() {
+        const runs = await api('/playground/runs').catch(() => []);
+        $('#runs').innerHTML =
+          runs
+            .map(
+              (r) =>
+                `<button data-run="${r.id}"><img src="${file(r.final.imageKey)}" alt="">${esc(r.prompt.slice(0, 60))}</button>`,
+            )
+            .join('') || '<span class="mute small">none yet</span>';
+        $('#runs').onclick = (event) => {
+          const id = event.target.closest('[data-run]')?.dataset.run;
+          const run = runs.find((r) => r.id === id);
+          if (run) showRun(run);
+        };
+      }
+
+      $('#createBtn').addEventListener('click', async () => {
+        const prompt = $('#prompt').value.trim();
+        const character = $('#character').files[0];
+        if (!prompt || !character)
+          return ($('#createStatus').innerHTML =
+            '<span class="bad">A prompt and a character photo are needed.</span>');
+        const form = new FormData();
+        form.append('prompt', prompt);
+        form.append('version', $('#version').value);
+        for (const field of ['party', 'state']) {
+          const value = $(`#want_${field}`).value.trim();
+          if (value) form.append(field, value);
+        }
+        if ($('#refPick').value)
+          form.append('referenceId', $('#refPick').value);
+        form.append('character', character);
+        if ($('#logo').files[0]) form.append('logo', $('#logo').files[0]);
+        const addLeaders = document.querySelector(
+          'input[name=addLeaders]:checked',
+        ).value;
+        if (addLeaders === 'yes' && !$('#leaders').files.length)
+          return ($('#createStatus').innerHTML =
+            '<span class="bad">Add leaders is on: upload their PNG images, or choose No leaders.</span>');
+        const nonPng = [
+          ...$('#logo').files,
+          ...(addLeaders === 'yes' ? $('#leaders').files : []),
+        ].find((f) => f.type !== 'image/png');
+        if (nonPng)
+          return ($('#createStatus').innerHTML =
+            `<span class="bad">${esc(nonPng.name)} is not a PNG. The logo and leaders must be PNG images.</span>`);
+        form.append('addLeaders', addLeaders);
+        if (addLeaders === 'yes')
+          for (const f of $('#leaders').files) form.append('leaders', f);
+        $('#createBtn').disabled = true;
+        const started = Date.now();
+        const steps = [
+          'finding the reference',
+          'writing the prompt',
+          'generating the poster',
+          'checking faces and text',
+        ];
+        const tick = setInterval(() => {
+          const t = (Date.now() - started) / 1000;
+          const step = steps[Math.min(steps.length - 1, Math.floor(t / 35))];
+          $('#createStatus').innerHTML =
+            `<span class="spin"></span>${step} · ${Math.round(t)}s <span class="mute">(usually 1–3 minutes)</span>`;
+        }, 500);
+        try {
+          const run = await api('/playground/create', {
+            method: 'POST',
+            body: form,
+          });
+          $('#createStatus').innerHTML =
+            `<span class="ok">Done in ${secs(run.durationMs)}.</span>`;
+          showRun(run);
+          loadRuns();
+        } catch (error) {
+          $('#createStatus').innerHTML =
+            `<span class="bad">${esc(error.message)}</span>`;
+        } finally {
+          clearInterval(tick);
+          $('#createBtn').disabled = false;
+        }
+      });
+
+      loadAffiliations().catch(() => {});
+      loadReferences().then(loadRuns);
+    </script>
+  </body>
+</html>

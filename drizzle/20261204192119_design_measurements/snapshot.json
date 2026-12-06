@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "308c5f8a-b702-475c-bf0f-4a4089de2b04",
+  "prevIds": [
+    "46b90ccf-2aa2-4b6a-8f6b-7fa6a00340ee"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "designs",
+        "measurements"
+      ],
+      "writes": [
+        "s|col|public.designs.measurements",
+        "n|col|public.designs.measurements",
+        "e|col|public.designs.measurements"
+      ],
+      "reads": [
+        "n|tbl|public.designs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "designs",
+        "name": "measurements",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

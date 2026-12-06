@@ -1,0 +1,303 @@
+// The catalog: reference posters (extracted), party leader images and party logos, each with its file in the
+// Supabase media bucket. Lives in its own Postgres schema, "catalog", so Prisma never touches the tables Drizzle
+// manages in "public" on the same database.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+  runtime             = "nodejs"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["catalog"]
+}
+
+/// Where an item is in its pipeline: waiting, being worked on, finished, or failed (with the error kept).
+enum ProcessingStatus {
+  pending
+  processing
+  done
+  failed
+
+  @@schema("catalog")
+}
+
+/// How an image's background was handled: it came transparent, a plain or photo background was removed, or kept.
+enum BackgroundHandling {
+  transparent
+  removed
+  kept
+
+  @@schema("catalog")
+}
+
+/// What an upload batch added.
+enum BatchKind {
+  posters
+  leaders
+  logos
+
+  @@schema("catalog")
+}
+
+/// One upload from the management page (a set of images or folders, sent in several requests): what was in it and
+/// what it cost. `totalCostUsd` is a running total, added to as each item is processed (an extraction run again
+/// adds again, so it is what was actually spent). How many posters are done, failed or waiting is read from them.
+model UploadBatch {
+  id             String    @id @default(uuid()) @db.Uuid
+  kind           BatchKind
+  /// What was chosen, e.g. "Diwali, Birthday" or "12 images".
+  label          String?
+  /// Images the page sent.
+  imageCount     Int       @default(0) @map("image_count")
+  /// New or failed-before images taken in, images already in the catalog, and files refused.
+  acceptedCount  Int       @default(0) @map("accepted_count")
+  duplicateCount Int       @default(0) @map("duplicate_count")
+  rejectedCount  Int       @default(0) @map("rejected_count")
+  totalCostUsd   Decimal   @default(0) @map("total_cost_usd") @db.Decimal(12, 5)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  posters PosterExtraction[]
+  leaders PartyLeader[]
+  logos   PartyLogo[]
+
+  @@index([kind, createdAt])
+  @@map("upload_batches")
+  @@schema("catalog")
+}
+
+/// A reference poster: its file in the media bucket and everything the reference extraction read from it.
+/// The fields used for search and filtering are columns; the full extraction is kept as JSON in `analysis`.
+model PosterExtraction {
+  id          String @id @default(uuid()) @db.Uuid
+  /// The file as it was given (e.g. "ram-navami-01.jpg").
+  sourceName  String @map("source_name")
+  /// SHA-256 of the file: the same image given twice is found, not extracted again.
+  contentHash String @unique @map("content_hash")
+
+  /// The Supabase Storage object id, and its path in the bucket.
+  mediaId   String? @unique @map("media_id")
+  mediaPath String? @map("media_path")
+  mimeType  String  @map("mime_type")
+  width     Int
+  height    Int
+  sizeBytes Int     @map("size_bytes")
+
+  status ProcessingStatus @default(pending)
+  error  String?
+
+  // Read from the poster (null until extracted).
+  /// Festive, Birthday, Death Anniversary, or another named only when the poster clearly is one; null when unclear
+  /// (filled by hand). Set by hand → `categoryEdited`, and a rerun keeps it.
+  category        String?
+  categoryEdited  Boolean  @default(false) @map("category_edited")
+  posterType      String?  @map("poster_type")
+  occasion        String?
+  languages       String[]
+  aspectRatio     String?  @map("aspect_ratio")
+  /// Filled by extraction only when the poster shows it; can be set by hand.
+  party           String?
+  state           String?
+  partyEdited     Boolean  @default(false) @map("party_edited")
+  stateEdited     Boolean  @default(false) @map("state_edited")
+  keywords        String[]
+  summary         String?
+  mood            String?
+  style           String?
+  /// Counts for quick filtering: people shown, text blocks, leader places, logos.
+  peopleCount     Int?     @map("people_count")
+  textBlockCount  Int?     @map("text_block_count")
+  leaderSpotCount Int?     @map("leader_spot_count")
+  hasPartyLogo    Boolean? @map("has_party_logo")
+  /// The whole extraction: colours, layout, people, text blocks with styles and boxes, leader spots, logos, remove.
+  analysis        Json?
+
+  /// Which model and which version of the extraction made it, what it cost and how long it took.
+  model             String?
+  extractionVersion String?  @map("extraction_version")
+  costUsd           Decimal? @map("cost_usd") @db.Decimal(10, 5)
+  durationMs        Int?     @map("duration_ms")
+
+  /// The upload it came in with (the latest, when added again after failing).
+  batchId String?      @map("batch_id") @db.Uuid
+  batch   UploadBatch? @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  /// Multimodal embedding of the poster image with its description (gemini-embedding, 1536 dims), for template
+  /// search. pgvector column, read and written with raw SQL; null until embedded.
+  embedding      Unsupported("vector")?
+  embeddingModel String?                @map("embedding_model")
+  embeddedAt     DateTime?              @map("embedded_at") @db.Timestamptz(3)
+  /// How many creations used it as their template (a small lift in search).
+  timesUsed      Int                    @default(0) @map("times_used")
+  creations      Creation[]
+
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  extractedAt DateTime? @map("extracted_at") @db.Timestamptz(3)
+
+  @@index([party, state])
+  @@index([category])
+  @@index([posterType])
+  @@index([status])
+  @@index([batchId])
+  @@map("poster_extractions")
+  @@schema("catalog")
+}
+
+/// A party leader's photo, cut out of its background and normalised: a square transparent PNG with the face at the
+/// same size and place in every one (head and shoulders), so leaders always line up.
+model PartyLeader {
+  id          String  @id @default(uuid()) @db.Uuid
+  /// The party in its one spelling (BJP, INC, …).
+  party       String
+  /// The leader's name, when given (e.g. "Narendra Modi").
+  name        String?
+  /// Order among the party's leaders: lower comes first (e.g. the Prime Minister before a state leader).
+  rank        Int     @default(100)
+  active      Boolean @default(true)
+  contentHash String  @unique @map("content_hash")
+
+  /// The normalised image in the media bucket.
+  mediaId   String? @unique @map("media_id")
+  mediaPath String? @map("media_path")
+  /// Side of the square image in pixels.
+  size      Int     @default(1024)
+
+  /// The file as it was given.
+  sourceName     String              @map("source_name")
+  sourceMimeType String              @map("source_mime_type")
+  sourceWidth    Int                 @map("source_width")
+  sourceHeight   Int                 @map("source_height")
+  sourceBytes    Int                 @map("source_bytes")
+  background     BackgroundHandling?
+  /// The face in the normalised image, [left, top, right, bottom] as fractions; null when none was found.
+  faceBox        Float[]             @map("face_box")
+  /// Mean colour and saturation of the leader, for matching posters' looks.
+  meanColour     String?             @map("mean_colour")
+
+  status  ProcessingStatus @default(pending)
+  error   String?
+  costUsd Decimal?         @map("cost_usd") @db.Decimal(10, 5)
+  /// The upload it came in with (the latest, when added again after failing).
+  batchId String?          @map("batch_id") @db.Uuid
+  batch   UploadBatch?     @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([party, active, rank])
+  @@map("party_leaders")
+  @@schema("catalog")
+}
+
+/// A party logo, normalised: a square transparent PNG with the logo trimmed of its empty margin, keyed off a plain
+/// background, and centred with the same padding in every one.
+model PartyLogo {
+  id          String  @id @default(uuid()) @db.Uuid
+  party       String
+  /// What it is, when given (e.g. "lotus in a saffron and green circle").
+  name        String?
+  /// The logo used when the party has several.
+  isDefault   Boolean @default(false) @map("is_default")
+  active      Boolean @default(true)
+  contentHash String  @unique @map("content_hash")
+
+  mediaId   String? @unique @map("media_id")
+  mediaPath String? @map("media_path")
+  size      Int     @default(1024)
+
+  sourceName     String              @map("source_name")
+  sourceMimeType String              @map("source_mime_type")
+  sourceWidth    Int                 @map("source_width")
+  sourceHeight   Int                 @map("source_height")
+  sourceBytes    Int                 @map("source_bytes")
+  background     BackgroundHandling?
+  /// The logo's own width / height once trimmed (it keeps this shape inside the square).
+  aspect         Float?
+  /// Where the logo sits in the square, [left, top, right, bottom] as fractions.
+  contentBox     Float[]             @map("content_box")
+  /// Its main colours, most used first, as hex.
+  colours        String[]
+
+  status  ProcessingStatus @default(pending)
+  error   String?
+  /// The upload it came in with (the latest, when added again after failing).
+  batchId String?          @map("batch_id") @db.Uuid
+  batch   UploadBatch?     @relation(fields: [batchId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([party, active])
+  @@map("party_logos")
+  @@schema("catalog")
+}
+
+/// How a creation's logo is chosen: "auto" keeps the template's own party logo unless the prompt asks for the user's;
+/// "own" always uses the user's logo (in the template logo's place, or a top corner); "template" never uses it.
+enum LogoMode {
+  auto
+  own
+  template
+
+  @@schema("catalog")
+}
+
+/// One poster made through the API: what was asked, what was used, what came out, and what it cost.
+model Creation {
+  id      String           @id @default(uuid()) @db.Uuid
+  status  ProcessingStatus @default(pending)
+  error   String?
+  /// The request as given.
+  prompt  String
+  version String           @default("v2")
+  /// The request's options as sent (toggles, sources, ids), kept as they were.
+  options Json
+
+  /// Wanted party, state, category and language: given, or read from the prompt.
+  party    String?
+  state    String?
+  category String?
+  language String?
+
+  /// The template used: chosen by the caller, or the top search result.
+  templateId     String?           @map("template_id") @db.Uuid
+  template       PosterExtraction? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  templateChosen Boolean           @default(false) @map("template_chosen")
+  /// The ranked search results with their score breakdown (null when the template was chosen).
+  search         Json?
+
+  /// Files in the media bucket: the person's photo and any uploaded logo and leaders (under creations/<id>/).
+  characterPath String   @map("character_path")
+  logoPath      String?  @map("logo_path")
+  leaderPaths   String[] @map("leader_paths")
+  /// Leaders and logo taken from the catalog.
+  leaderIds     String[] @map("leader_ids")
+  logoId        String?  @map("logo_id") @db.Uuid
+  addLeaders    Boolean  @default(false) @map("add_leaders")
+  logoMode      LogoMode @default(auto) @map("logo_mode")
+
+  /// The result: the final poster in the media bucket, and what the engine decided and checked.
+  resultMediaId String?  @map("result_media_id")
+  resultPath    String?  @map("result_path")
+  draftPath     String?  @map("draft_path")
+  logoDecision  Json?    @map("logo_decision")
+  attempts      Json?
+  plan          Json?
+  log           String[]
+  costUsd       Decimal? @map("cost_usd") @db.Decimal(10, 5)
+  durationMs    Int?     @map("duration_ms")
+
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@index([templateId])
+  @@map("creations")
+  @@schema("catalog")
+}
