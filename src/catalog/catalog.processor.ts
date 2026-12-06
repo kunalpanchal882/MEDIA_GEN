@@ -3,9 +3,10 @@ import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { CATALOG_QUEUE, type ExtractPosterJob } from './catalog.constants.js';
 import { PosterCatalogService } from './poster-catalog.service.js';
+import { workerOptions } from '../common/queue/worker-options.js';
 
 /** Extracts queued posters one at a time (concurrency 1), so a big batch never runs many paid calls at once. */
-@Processor(CATALOG_QUEUE, { concurrency: 1 })
+@Processor(CATALOG_QUEUE, workerOptions({ concurrency: 1 }))
 export class CatalogProcessor extends WorkerHost {
   private readonly logger = new Logger(CatalogProcessor.name);
 

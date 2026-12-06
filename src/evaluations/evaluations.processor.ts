@@ -6,8 +6,9 @@ import {
   type RunEvaluationJob,
 } from './evaluations.constants.js';
 import { EvaluationsService } from './evaluations.service.js';
+import { workerOptions } from '../common/queue/worker-options.js';
 
-@Processor(EVALUATIONS_QUEUE)
+@Processor(EVALUATIONS_QUEUE, workerOptions())
 export class EvaluationsProcessor extends WorkerHost {
   private readonly logger = new Logger(EvaluationsProcessor.name);
 

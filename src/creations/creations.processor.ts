@@ -7,9 +7,13 @@ import {
   type RunCreationJob,
 } from './creations.constants.js';
 import { CreationsService } from './creations.service.js';
+import { workerOptions } from '../common/queue/worker-options.js';
 
 /** Runs queued creations, a few at a time. */
-@Processor(CREATIONS_QUEUE, { concurrency: CREATION_CONCURRENCY })
+@Processor(
+  CREATIONS_QUEUE,
+  workerOptions({ concurrency: CREATION_CONCURRENCY }),
+)
 export class CreationsProcessor extends WorkerHost {
   private readonly logger = new Logger(CreationsProcessor.name);
 

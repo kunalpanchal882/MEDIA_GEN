@@ -4,8 +4,9 @@ import { Job, UnrecoverableError } from 'bullmq';
 import { PosterPipelineService } from './pipeline/poster-pipeline.service.js';
 import { POSTERS_QUEUE, type GeneratePosterJob } from './posters.constants.js';
 import { PosterRepository } from './repository/poster.repository.js';
+import { workerOptions } from '../common/queue/worker-options.js';
 
-@Processor(POSTERS_QUEUE, { concurrency: 4 })
+@Processor(POSTERS_QUEUE, workerOptions({ concurrency: 4 }))
 export class PostersProcessor extends WorkerHost {
   private readonly logger = new Logger(PostersProcessor.name);
 

@@ -3,8 +3,9 @@ import { HttpException, Logger } from '@nestjs/common';
 import { Job, UnrecoverableError } from 'bullmq';
 import { DriveImportService } from './drive-import.service.js';
 import { DRIVE_QUEUE, type RunImportJob } from './drive.constants.js';
+import { workerOptions } from '../common/queue/worker-options.js';
 
-@Processor(DRIVE_QUEUE)
+@Processor(DRIVE_QUEUE, workerOptions())
 export class DriveProcessor extends WorkerHost {
   private readonly logger = new Logger(DriveProcessor.name);
 
