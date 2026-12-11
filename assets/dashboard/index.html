@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Media Gen</title>
+    <style>
+      :root {
+        --bg: #f6f6f4;
+        --card: #fff;
+        --fg: #1c1c1e;
+        --mute: #6c6c70;
+        --line: #e2e2de;
+        --accent: #d9480f;
+        --chip: #f1f1ee;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141415;
+          --card: #1d1d1f;
+          --fg: #ececee;
+          --mute: #9a9aa0;
+          --line: #2e2e31;
+          --chip: #2a2a2d;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          14px/1.5 system-ui,
+          'Segoe UI',
+          'Nirmala UI',
+          sans-serif;
+      }
+      header {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 28px;
+        padding: 0 20px;
+        height: 52px;
+        background: var(--card);
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        font-size: 15px;
+        white-space: nowrap;
+      }
+      .brand .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        background: var(--accent);
+      }
+      nav {
+        display: flex;
+        gap: 4px;
+        height: 100%;
+      }
+      nav a {
+        display: flex;
+        align-items: center;
+        padding: 0 14px;
+        color: var(--mute);
+        text-decoration: none;
+        font-weight: 550;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -1px;
+      }
+      nav a:hover {
+        color: var(--fg);
+      }
+      nav a.on {
+        color: var(--fg);
+        border-bottom-color: var(--accent);
+      }
+      .tools {
+        margin-left: auto;
+        display: flex;
+        gap: 6px;
+      }
+      .tools button {
+        font: inherit;
+        font-size: 13px;
+        padding: 5px 11px;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        background: var(--bg);
+        color: var(--fg);
+        cursor: pointer;
+      }
+      .tools button:hover {
+        border-color: var(--mute);
+      }
+      main {
+        flex: 1;
+        position: relative;
+        min-height: 0;
+      }
+      iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: var(--bg);
+      }
+      iframe[hidden] {
+        display: none;
+      }
+      @media (max-width: 640px) {
+        header {
+          gap: 10px;
+          padding: 0 10px;
+        }
+        .brand span:last-child,
+        .tools {
+          display: none;
+        }
+        nav a {
+          padding: 0 9px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><span class="dot"></span><span>Media Gen</span></div>
+      <nav id="tabs">
+        <a href="#catalog" data-tab="catalog">Catalog</a>
+        <a href="#studio" data-tab="studio">Studio</a>
+        <a href="#playground" data-tab="playground">Playground</a>
+        <a href="#docs" data-tab="docs">API docs</a>
+      </nav>
+      <div class="tools">
+        <button id="reload" title="Reload this tab">Reload</button>
+        <button id="pop" title="Open this tab on its own page">Open ↗</button>
+      </div>
+    </header>
+    <main id="frames"></main>
+    <script>
+      // Each tab is one of the app's own pages in a frame. A frame is made the first time its tab opens and then kept,
+      // so switching tabs never loses what was typed or loaded there.
+      const PAGES = {
+        catalog: '/catalog',
+        studio: '/studio',
+        playground: '/playground',
+        docs: '/docs',
+      };
+      const DEFAULT = 'catalog';
+      const frames = {};
+
+      function frameFor(tab) {
+        if (frames[tab]) return frames[tab];
+        const frame = document.createElement('iframe');
+        frame.title = tab;
+        frame.src = PAGES[tab];
+        frame.addEventListener('load', () => linkTabs(frame));
+        document.getElementById('frames').append(frame);
+        return (frames[tab] = frame);
+      }
+
+      /** A link inside a page to another dashboard page switches tabs instead of opening that page in the frame. */
+      function linkTabs(frame) {
+        try {
+          frame.contentDocument.addEventListener('click', (e) => {
+            const a = e.target.closest?.('a[href]');
+            if (!a || a.target === '_blank' || e.ctrlKey || e.metaKey) return;
+            const url = new URL(a.href, location.href);
+            if (url.origin !== location.origin) return;
+            const tab = Object.keys(PAGES).find(
+              (t) => PAGES[t] === url.pathname.replace(/\/$/, ''),
+            );
+            if (!tab) return;
+            e.preventDefault();
+            location.hash = tab;
+          });
+        } catch {
+          // A page from another origin: leave its links alone.
+        }
+      }
+
+      function show() {
+        const asked = location.hash.slice(1);
+        const tab = PAGES[asked] ? asked : DEFAULT;
+        for (const a of document.querySelectorAll('#tabs a'))
+          a.classList.toggle('on', a.dataset.tab === tab);
+        const current = frameFor(tab);
+        for (const frame of Object.values(frames))
+          frame.hidden = frame !== current;
+        document.title = `${document.querySelector(`#tabs a[data-tab="${tab}"]`).textContent} · Media Gen`;
+        return tab;
+      }
+
+      const current = () =>
+        PAGES[location.hash.slice(1)] ? location.hash.slice(1) : DEFAULT;
+      document
+        .getElementById('reload')
+        .addEventListener('click', () =>
+          frameFor(current()).contentWindow.location.reload(),
+        );
+      document
+        .getElementById('pop')
+        .addEventListener('click', () =>
+          window.open(PAGES[current()], '_blank', 'noopener'),
+        );
+      window.addEventListener('hashchange', show);
+      show();
+    </script>
+  </body>
+</html>

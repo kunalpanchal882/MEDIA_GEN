@@ -9,6 +9,7 @@ import { CatalogModule } from './catalog/catalog.module.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { envSchema, type Env } from './config/env.schema.js';
 import { CreationsModule } from './creations/creations.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { DriveModule } from './drive/drive.module.js';
 import { EvaluationsModule } from './evaluations/evaluations.module.js';
@@ -27,8 +28,15 @@ import { TemplatesModule } from './templates/templates.module.js';
  */
 function profileModules() {
   if (process.env.APP_PROFILE === 'creations')
-    return [LivenessModule, CatalogModule, TemplatesModule, CreationsModule];
+    return [
+      DashboardModule,
+      LivenessModule,
+      CatalogModule,
+      TemplatesModule,
+      CreationsModule,
+    ];
   return [
+    DashboardModule,
     DatabaseModule,
     CatalogModule,
     HealthModule,
