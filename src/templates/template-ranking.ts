@@ -31,6 +31,11 @@ export interface TemplateCandidate {
 export interface RankOptions {
   /** The person wants leaders: templates with leader places fit better. */
   addLeaders?: boolean;
+  /**
+   * A person photo is given (true) or not (false): templates with a main person, or without one, fit better.
+   * Undefined weighs neither.
+   */
+  person?: boolean;
   /** Drop templates of another category or party instead of ranking them last. */
   strict?: boolean;
   /** Two templates this similar (cosine) count as the same design: only the better one is kept. */
@@ -45,6 +50,7 @@ export interface RankedTemplate extends Omit<TemplateCandidate, 'embedding'> {
     keyword: number;
     language: number;
     leaders: number;
+    people: number;
     popularity: number;
   };
   /** The prompt's words found in the template, with where. */
@@ -53,10 +59,11 @@ export interface RankedTemplate extends Omit<TemplateCandidate, 'embedding'> {
 
 /** Score weights (they add up to 1). Without embeddings, keywords take the semantic share. */
 export const WEIGHTS = {
-  semantic: 0.6,
+  semantic: 0.55,
   keyword: 0.25,
   language: 0.05,
   leaders: 0.05,
+  people: 0.05,
   popularity: 0.05,
 };
 
@@ -70,7 +77,16 @@ const TIER: Record<Fit, number> = { any: 0, match: 0, unknown: 1, other: 2 };
 const fitOf = (wanted: string | null, same: boolean | null): Fit =>
   !wanted ? 'any' : same === null ? 'unknown' : same ? 'match' : 'other';
 
+/** A Generic design fits any category as well as one of unknown category: after the wanted category, before others. */
+export const GENERIC_CATEGORY = 'Generic';
+
 function categoryFit(wanted: string | null, category: string | null): Fit {
+  if (
+    wanted &&
+    category?.toLowerCase() === GENERIC_CATEGORY.toLowerCase() &&
+    wanted.toLowerCase() !== GENERIC_CATEGORY.toLowerCase()
+  )
+    return 'unknown';
   return fitOf(
     wanted,
     category ? wanted?.toLowerCase() === category.toLowerCase() : null,
@@ -138,6 +154,19 @@ function leaderScore(addLeaders: boolean, spots: number | null): number {
   return has ? 0.6 : 1;
 }
 
+/**
+ * A main person in the template against whether a photo is given: with a photo, a template with a person to replace
+ * fits; without one, a template with no person fits best (a person's space has to be filled otherwise).
+ */
+function peopleScore(
+  person: boolean | undefined,
+  count: number | null,
+): number {
+  if (person === undefined || count === null) return 0.5;
+  if (person) return count > 0 ? 1 : 0.2;
+  return count > 0 ? 0.4 : 1;
+}
+
 /** Small lift for templates often used (log-scaled, flat after about 50 uses). */
 const popularity = (timesUsed: number) =>
   Math.min(1, Math.log1p(timesUsed) / Math.log1p(50));
@@ -162,6 +191,7 @@ export function rankTemplates(
       keyword: keyword.score,
       language: FIT_SCORE[fit.language],
       leaders: leaderScore(Boolean(options.addLeaders), t.leaderSpotCount),
+      people: peopleScore(options.person, t.peopleCount),
       popularity: popularity(t.timesUsed),
     };
     const semanticWeight = anySemantic ? WEIGHTS.semantic : 0;
@@ -173,6 +203,7 @@ export function rankTemplates(
       keywordWeight * breakdown.keyword +
       WEIGHTS.language * breakdown.language +
       WEIGHTS.leaders * breakdown.leaders +
+      WEIGHTS.people * breakdown.people +
       WEIGHTS.popularity * breakdown.popularity;
     const { embedding: _embedding, ...rest } = t;
     return {

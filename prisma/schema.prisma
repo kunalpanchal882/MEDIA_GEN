@@ -254,6 +254,9 @@ model Creation {
   error   String?
   /// The request as given.
   prompt  String
+  /// The module the poster is for: news, festive, birthday, death_anniversary, custom, or auto (the one it was read as
+  /// once run).
+  purpose String           @default("auto")
   version String           @default("v2")
   /// The request's options as sent (toggles, sources, ids), kept as they were.
   options Json
@@ -265,14 +268,21 @@ model Creation {
   language String?
 
   /// The template used: chosen by the caller, or the top search result.
-  templateId     String?           @map("template_id") @db.Uuid
-  template       PosterExtraction? @relation(fields: [templateId], references: [id], onDelete: SetNull)
-  templateChosen Boolean           @default(false) @map("template_chosen")
+  templateId       String?           @map("template_id") @db.Uuid
+  template         PosterExtraction? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  templateChosen   Boolean           @default(false) @map("template_chosen")
   /// The ranked search results with their score breakdown (null when the template was chosen).
-  search         Json?
+  search           Json?
+  /// "template": made from a catalog template; "fallback": no template fitted, made from a fallback prompt.
+  mode             String            @default("template")
+  /// The AI check of the search results against the request (null when the template was chosen or not checked).
+  alignment        Json?
+  fallbackPromptId String?           @map("fallback_prompt_id") @db.Uuid
+  fallbackPrompt   FallbackPrompt?   @relation(fields: [fallbackPromptId], references: [id], onDelete: SetNull)
 
-  /// Files in the media bucket: the person's photo and any uploaded logo and leaders (under creations/<id>/).
-  characterPath String   @map("character_path")
+  /// Files in the media bucket: the person's photo (none: a poster without a main person) and any uploaded logo and
+  /// leaders (under creations/<id>/).
+  characterPath String?  @map("character_path")
   logoPath      String?  @map("logo_path")
   leaderPaths   String[] @map("leader_paths")
   /// Leaders and logo taken from the catalog.
@@ -299,5 +309,31 @@ model Creation {
   @@index([status, createdAt])
   @@index([templateId])
   @@map("creations")
+  @@schema("catalog")
+}
+
+/// A ready image prompt for one poster type, used when no catalog template fits the request. Its {placeholders} are
+/// filled from the request; a line whose placeholder has no value is dropped.
+model FallbackPrompt {
+  id          String  @id @default(uuid()) @db.Uuid
+  /// festive, birthday, death_anniversary or news.
+  type        String
+  name        String
+  /// What the design looks like, for choosing between the type's prompts.
+  description String
+  prompt      String
+  aspectRatio String  @default("4:5") @map("aspect_ratio")
+  active      Boolean @default(true)
+  sort        Int     @default(0)
+  timesUsed   Int     @default(0) @map("times_used")
+
+  creations Creation[]
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([type, name])
+  @@index([type, active])
+  @@map("fallback_prompts")
   @@schema("catalog")
 }

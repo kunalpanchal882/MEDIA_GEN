@@ -74,6 +74,10 @@ export const envSchema = z.object({
   ART_DIRECTOR_MODEL: z.string().default('gemini-3.1-pro-preview'),
   /** Vision model of the reference-first flow (playground): extraction, prompt writing and checks. */
   REFERENCE_MODEL: z.string().default('gpt-6.2-sol'),
+  /** Catalog poster extractions run at once (each is one paid vision call of about 30-60 s). */
+  CATALOG_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(10),
+  /** Text model that checks a found template fits the request and fills fallback prompts; LLM_MODEL when unset. */
+  ALIGNMENT_MODEL: z.string().optional(),
   /** USD per million tokens for language models, by model id, e.g. {"gpt-6.2-sol":{"input":2,"output":10}}. */
   LLM_PRICES_USD: z
     .string()

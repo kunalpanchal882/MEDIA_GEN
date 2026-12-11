@@ -9,6 +9,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { Queue } from 'bullmq';
+import { mapLimit } from '../common/utils/map-limit.js';
 import {
   EXTENSIONS,
   inspectImage,
@@ -26,6 +27,7 @@ import {
   CATALOG_QUEUE,
   MAX_POSTERS_PER_BATCH,
   POSTER_EXTRACTION_VERSION,
+  UPLOAD_CONCURRENCY,
   type ExtractPosterJob,
 } from './catalog.constants.js';
 import { CATEGORIES, canonicalCategory } from './category.js';
@@ -88,8 +90,8 @@ const LIST_FIELDS = {
 
 /**
  * The batch poster flow: each image is stored once (by content hash) in the media bucket with a pending row, then a
- * queue worker takes the rows one at a time through the reference extraction (the same schema and instructions as
- * the playground) and fills in the row. Party and state set by hand survive a rerun.
+ * queue worker takes the rows CATALOG_CONCURRENCY at a time (10 by default) through the reference extraction (the
+ * same schema and instructions as the playground) and fills in the row. Party and state set by hand survive a rerun.
  */
 @Injectable()
 export class PosterCatalogService {
@@ -123,8 +125,30 @@ export class PosterCatalogService {
       label: `${files.length} image${files.length === 1 ? '' : 's'}`,
       imageCount: files.length,
     });
-    const results: BatchItem[] = [];
-    for (const file of files) results.push(await this.addOne(file, batch.id));
+    // The same file twice in one upload: the earlier one is stored, the later one shares its result.
+    const firstOf = new Map<string, number>();
+    const copyOf = files.map((file, index) => {
+      const hash = createHash('sha256').update(file.buffer).digest('hex');
+      const first = firstOf.get(hash);
+      if (first === undefined) firstOf.set(hash, index);
+      return first ?? null;
+    });
+    // A few files at a time. Files that differ only before re-encoding meet in `seen` instead of racing on the
+    // unique content hash.
+    const seen = new Map<string, Promise<BatchItem>>();
+    const stored = await mapLimit(files, UPLOAD_CONCURRENCY, (file, index) =>
+      copyOf[index] === null
+        ? this.addOne(file, batch.id, seen)
+        : Promise.resolve(null),
+    );
+    const results = stored.map(
+      (item, index) =>
+        item ??
+        sameUpload(
+          files[index].originalname || 'poster',
+          stored[copyOf[index]!]!,
+        ),
+    );
     await this.batches.tally(batch.id, {
       accepted: results.filter(
         (r) => r.result === 'queued' || r.result === 'requeued',
@@ -138,6 +162,7 @@ export class PosterCatalogService {
   private async addOne(
     file: IncomingFile,
     batchId: string,
+    seen: Map<string, Promise<BatchItem>>,
   ): Promise<BatchItem> {
     const name = file.originalname || 'poster';
     let image: Awaited<ReturnType<typeof inspectImage>>;
@@ -151,6 +176,20 @@ export class PosterCatalogService {
       };
     }
     const contentHash = createHash('sha256').update(image.data).digest('hex');
+    // Checked and set with no await in between, so two copies running at once cannot both pass.
+    const first = seen.get(contentHash);
+    if (first) return sameUpload(name, await first);
+    const stored = this.store(name, image, contentHash, batchId);
+    seen.set(contentHash, stored);
+    return stored;
+  }
+
+  private async store(
+    name: string,
+    image: Awaited<ReturnType<typeof inspectImage>>,
+    contentHash: string,
+    batchId: string,
+  ): Promise<BatchItem> {
     const existing = await this.prisma.posterExtraction.findUnique({
       where: { contentHash },
     });
@@ -204,7 +243,7 @@ export class PosterCatalogService {
     return { file: name, result: existing ? 'requeued' : 'queued', id: row.id };
   }
 
-  /** Runs the extraction for one row (called by the queue worker, one at a time). */
+  /** Runs the extraction for one row (called by the queue worker, CATALOG_CONCURRENCY at a time). */
   async extract(posterId: string): Promise<void> {
     this.ready();
     const row = await this.prisma.posterExtraction.findUnique({
@@ -490,4 +529,16 @@ function toNumber(
   value: { toNumber(): number } | null | undefined,
 ): number | null {
   return value == null ? null : value.toNumber();
+}
+
+/** A second copy of an image in the same upload: a duplicate of the first copy (or rejected with it). */
+export function sameUpload(name: string, first: BatchItem): BatchItem {
+  if (first.result === 'rejected')
+    return { file: name, result: 'rejected', error: first.error };
+  return {
+    file: name,
+    result: 'duplicate',
+    id: first.id,
+    status: first.result === 'duplicate' ? first.status : 'pending',
+  };
 }

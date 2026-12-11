@@ -502,10 +502,22 @@
       <!-- The request -->
       <div>
         <form id="form" class="panel" autocomplete="off">
-          <h2>1. Person and prompt</h2>
+          <h2>1. Purpose, person and prompt</h2>
+          <label class="field"
+            >Purpose (the studio module)
+            <select id="purpose">
+              <option value="auto">Auto-generate (read from the prompt)</option>
+              <option value="news">News draft</option>
+              <option value="festive">Festive</option>
+              <option value="birthday">Birthday</option>
+              <option value="death_anniversary">Death anniversary</option>
+              <option value="custom">Image generation (anything)</option>
+            </select>
+          </label>
           <p class="hint">
-            The character photo is required. Every file you attach is stored in
-            the media bucket under <code>creations/&lt;id&gt;/</code>.
+            The person photo is optional: without one the poster is made with
+            no main person (artwork and text fill it). Every file you attach is
+            stored in the media bucket under <code>creations/&lt;id&gt;/</code>.
           </p>
           <label class="drop" id="character-drop">
             <input
@@ -515,7 +527,7 @@
             />
             <div class="thumbs" id="character-thumbs"></div>
             <span id="character-label"
-              >Character photo: drop or click (PNG, JPEG, WebP)</span
+              >Person photo (optional): drop or click (PNG, JPEG, WebP)</span
             >
           </label>
           <label class="field" style="margin-top: 10px"
@@ -983,6 +995,7 @@
       function fields() {
         const f = {
           prompt: $('prompt').value.trim(),
+          purpose: $('purpose').value,
           version: radio('version'),
           party: $('party').value.trim(),
           state: $('state').value.trim(),
@@ -1006,7 +1019,9 @@
         const f = fields();
         const lines = ['POST /v1/creations   (multipart/form-data)', ''];
         lines.push(
-          `character = <file ${files.character ? files.character.name : '(required)'}>`,
+          files.character
+            ? `character = <file ${files.character.name}>`
+            : 'character = (none: no main person)',
         );
         if (files.logo && f.logoMode !== 'template')
           lines.push(`logo = <file ${files.logo.name}>`);
@@ -1048,6 +1063,15 @@
         ])
           if (f[key]) body[key] = f[key];
         body.addLeaders = f.addLeaders === 'yes';
+        body.person = Boolean(files.character);
+        // The purpose's category, as the creation would search it.
+        const purposeCategory = {
+          news: 'News',
+          festive: 'Festive',
+          birthday: 'Birthday',
+          death_anniversary: 'Death Anniversary',
+        }[f.purpose];
+        if (!body.category && purposeCategory) body.category = purposeCategory;
         body.strict = f.strict === 'yes';
         $('find-templates').disabled = true;
         try {
@@ -1119,12 +1143,11 @@
       // ---- Submit and follow ---------------------------------------------------------------------------
       $('form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!files.character) return notice('Add a character photo');
         const f = fields();
         if (!f.prompt || f.prompt.length < 3)
           return notice('Write a prompt (3 characters or more)');
         const form = new FormData();
-        form.append('character', files.character);
+        if (files.character) form.append('character', files.character);
         if (files.logo && f.logoMode !== 'template')
           form.append('logo', files.logo);
         if (f.addLeaders === 'yes')
@@ -1189,6 +1212,7 @@
         const facts = [
           ['Creation', `<code>${esc(c.id)}</code>`],
           ['Prompt', esc(c.prompt)],
+          ['Purpose', esc(c.purpose ?? '—')],
           [
             'Party / state',
             esc([c.party, c.state].filter(Boolean).join(' · ') || '—'),

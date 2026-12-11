@@ -11,6 +11,9 @@ export interface ExtractPosterJob {
  */
 export const POSTER_EXTRACTION_VERSION = 'reference-v2';
 
+/** Files of one upload checked and stored at once (before their extractions are queued). */
+export const UPLOAD_CONCURRENCY = 5;
+
 /** Most posters in one upload. */
 export const MAX_POSTERS_PER_BATCH = 50;
 /** Most leader or logo images in one upload. */

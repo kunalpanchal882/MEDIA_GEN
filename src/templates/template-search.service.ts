@@ -21,6 +21,8 @@ export interface TemplateSearchInput extends GivenQuery {
   /** Only templates of this shape (1:1, 4:5, 3:4, 9:16, 16:9). */
   aspectRatio?: string;
   addLeaders?: boolean;
+  /** A person photo will be given (true) or not (false): templates with, or without, a main person rank higher. */
+  person?: boolean;
   strict?: boolean;
   limit?: number;
   excludeIds?: string[];
@@ -50,6 +52,7 @@ interface CandidateRow {
   summary: string | null;
   aspect_ratio: string | null;
   people_count: number | null;
+  main_people: number | null;
   leader_spot_count: number | null;
   has_party_logo: boolean | null;
   times_used: number;
@@ -59,6 +62,7 @@ interface CandidateRow {
 
 const COLUMNS = Prisma.sql`id::text, source_name, media_path, category, poster_type, occasion, languages, party,
   state, keywords, summary, aspect_ratio, people_count, leader_spot_count, has_party_logo, times_used,
+  jsonb_array_length(jsonb_path_query_array(analysis, '$.people[*] ? (@.role == "main_subject")'))::int AS main_people,
   embedding::text AS embedding`;
 
 /**
@@ -77,18 +81,26 @@ export class TemplateSearchService {
     private readonly embeddings: EmbeddingsService,
   ) {}
 
-  async search(input: TemplateSearchInput): Promise<TemplateSearchResult> {
+  /** The request read into party, state, category and language (given ones first, else named in the prompt). */
+  async interpret(
+    prompt: string,
+    given: GivenQuery = {},
+  ): Promise<TemplateQuery> {
     this.prisma.assertConfigured();
     const known = await this.prisma.posterExtraction.findMany({
       where: { category: { not: null } },
       distinct: ['category'],
       select: { category: true },
     });
-    const query = interpretQuery(
-      input.prompt,
-      input,
+    return interpretQuery(
+      prompt,
+      given,
       known.flatMap((k) => (k.category ? [k.category] : [])),
     );
+  }
+
+  async search(input: TemplateSearchInput): Promise<TemplateSearchResult> {
+    const query = await this.interpret(input.prompt, input);
 
     // Without an embedding (service down, or none stored yet) the search still runs on keywords and tiers.
     const vector = await this.embeddings
@@ -103,6 +115,7 @@ export class TemplateSearchService {
     const candidates = await this.candidates(query, vector, input);
     const ranked = rankTemplates(query, candidates, {
       addLeaders: input.addLeaders,
+      person: input.person,
       strict: input.strict,
     });
     const limit = Math.min(Math.max(input.limit ?? 10, 1), 50);
@@ -208,7 +221,8 @@ export class TemplateSearchService {
           keywords: row.keywords ?? [],
           summary: row.summary,
           aspectRatio: row.aspect_ratio,
-          peopleCount: row.people_count,
+          // The people to replace are the main subject's appearances (not deities or leaders); older rows count all.
+          peopleCount: row.main_people ?? row.people_count,
           leaderSpotCount: row.leader_spot_count,
           hasPartyLogo: row.has_party_logo,
           timesUsed: row.times_used,

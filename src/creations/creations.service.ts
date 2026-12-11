@@ -19,6 +19,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { MediaBucketService } from '../supabase/media-bucket.service.js';
 import { TemplateSearchService } from '../templates/template-search.service.js';
+import type { RankedTemplate } from '../templates/template-ranking.js';
 import {
   CREATIONS_QUEUE,
   DEFAULT_CATALOG_LEADERS,
@@ -26,10 +27,28 @@ import {
   MAX_CREATION_LEADERS,
   type RunCreationJob,
 } from './creations.constants.js';
+import { ImageModelsService } from '../ai/image-models.service.js';
+import type { AspectRatio } from '../posters/posters.schemas.js';
+import { ASPECT_RATIOS } from '../library/layout.schema.js';
+import { FallbackPromptsService } from './fallback-prompts.js';
+import {
+  adaptsTemplate,
+  isPosterType,
+  PURPOSE_PROFILES,
+  resolvePurpose,
+  type PosterType,
+  type Purpose,
+} from './purposes.js';
+import {
+  TemplateAlignmentService,
+  type AlignmentResult,
+} from './template-alignment.js';
 
 /** A creation request as the API takes it (files already read). */
 export interface CreationRequest {
   prompt: string;
+  /** The module the poster is for (auto: read from the prompt). */
+  purpose: Purpose;
   version: 'v1' | 'v2';
   /** Use this template; otherwise the best search result is used. */
   templateId?: string;
@@ -50,7 +69,8 @@ export interface CreationRequest {
   logoId?: string;
   /** Keep only templates of the wanted category and party (no fallback to others). */
   strict: boolean;
-  character: Buffer;
+  /** The person the poster is for; without one the poster has no main person. */
+  character?: Buffer;
   logo?: Buffer;
   leaders: Buffer[];
 }
@@ -74,12 +94,17 @@ export class CreationsService {
     private readonly media: MediaBucketService,
     private readonly templates: TemplateSearchService,
     private readonly engine: PlaygroundService,
+    private readonly alignment: TemplateAlignmentService,
+    private readonly fallbacks: FallbackPromptsService,
+    private readonly images: ImageModelsService,
     @InjectQueue(CREATIONS_QUEUE) private readonly queue: Queue<RunCreationJob>,
   ) {}
 
   async create(request: CreationRequest) {
     this.ready();
-    const character = await inspectImage(request.character);
+    const character = request.character
+      ? await inspectImage(request.character)
+      : undefined;
     const logo = request.logo ? await inspectImage(request.logo) : undefined;
     const leaders = await Promise.all(
       request.leaders.map((data) => inspectImage(data)),
@@ -132,13 +157,15 @@ export class CreationsService {
 
     // The files go to the bucket first, so the job (perhaps on another machine) can read them.
     const id = randomUUID();
-    const characterPath = (
-      await this.media.upload(
-        `creations/${id}/character.${EXTENSIONS[character.mediaType]}`,
-        character.data,
-        character.mediaType,
-      )
-    ).path;
+    const characterPath = character
+      ? (
+          await this.media.upload(
+            `creations/${id}/character.${EXTENSIONS[character.mediaType]}`,
+            character.data,
+            character.mediaType,
+          )
+        ).path
+      : null;
     const logoPath = logo
       ? (
           await this.media.upload(
@@ -165,6 +192,7 @@ export class CreationsService {
       data: {
         id,
         prompt: request.prompt,
+        purpose: request.purpose,
         version: request.version,
         options: {
           ...options,
@@ -222,36 +250,92 @@ export class CreationsService {
       'character' | 'logo' | 'leaders'
     >;
 
-    // 1. The template: given, or the best search result.
+    // 1. The purpose (auto: from the category the prompt names) decides the category searched and the brief.
+    const person = Boolean(row.characterPath);
+    const asked = (row.purpose ?? 'auto') as Purpose;
+    const purpose = resolvePurpose(
+      asked,
+      asked === 'auto'
+        ? (row.category ??
+            (await this.templates.interpret(row.prompt)).category)
+        : null,
+    );
+    const profile = PURPOSE_PROFILES[purpose];
+    const wantedCategory = row.category ?? profile.category;
+    note(
+      `Purpose: ${purpose}${asked === 'auto' ? ' (read from the request)' : ''}; ${person ? 'person photo given' : 'no person photo'}`,
+    );
+
+    // 2. The template: given, or the best search result that an AI check finds really fits the request. When none
+    // fits, a type with fallback prompts (festive, birthday, death anniversary, news) is made from one of those.
+    const type: PosterType | null = isPosterType(purpose) ? purpose : null;
     const search = row.templateId
       ? null
       : await this.templates.search({
           prompt: row.prompt,
           party: row.party,
           state: row.state,
-          category: row.category,
+          category: wantedCategory,
+          person,
           language: row.language,
           aspectRatio: options.aspectRatio,
           addLeaders: row.addLeaders,
           strict: options.strict,
           limit: KEPT_SEARCH_RESULTS,
         });
-    const templateId = row.templateId ?? search?.results[0]?.id;
-    if (!templateId) throw new Error('No template matches this request');
-    const template = await this.prisma.posterExtraction.findUniqueOrThrow({
-      where: { id: templateId },
-    });
-    if (!template.mediaPath || !template.analysis)
+    let alignment: AlignmentResult | null = null;
+    let top: RankedTemplate | undefined = search?.results[0];
+    if (search) {
+      alignment = await this.alignment.check(
+        row.prompt,
+        purpose,
+        search.results,
+      );
+      spend(alignment.cost);
+      for (const v of alignment.answer?.verdicts ?? [])
+        note(
+          `Fit check ${v.index}: ${v.fits ? 'fits' : 'does not fit'} (${v.reason})`,
+        );
+      if (alignment.unchecked)
+        note('Fit check failed: the top search result is used unchecked');
+      top = alignment.template ?? undefined;
+      if (!top && search.results.length && !type) {
+        // A custom poster has no fallback prompts: the closest template is adapted.
+        top = search.results[0];
+        note(
+          'No template fits; custom posters have no fallback: the closest is adapted',
+        );
+      }
+    }
+    const templateId = row.templateId ?? top?.id ?? null;
+    if (!templateId && !type)
+      throw new Error('No template matches this request');
+    const template = templateId
+      ? await this.prisma.posterExtraction.findUniqueOrThrow({
+          where: { id: templateId },
+        })
+      : null;
+    if (template && (!template.mediaPath || !template.analysis))
       throw new Error('The template has no image or extraction');
-    const top = search?.results[0];
     note(
-      row.templateId
-        ? `Template: ${template.sourceName} (chosen)`
-        : `Template: ${template.sourceName} (search score ${top?.score}; category ${top?.fit.category}, party ${top?.fit.party}, state ${top?.fit.state})`,
+      !template
+        ? `No catalog template fits: a ${type} fallback design is used`
+        : row.templateId
+          ? `Template: ${template.sourceName} (chosen)`
+          : `Template: ${template.sourceName} (search score ${top?.score}; category ${top?.fit.category}, party ${top?.fit.party}, state ${top?.fit.state})`,
     );
     const party = row.party ?? search?.query.party ?? null;
+    const category = wantedCategory ?? search?.query.category ?? null;
+    // A template of another occasion (a Generic design, or none of the wanted category) keeps its layout and style only.
+    const adapt = template
+      ? adaptsTemplate(category, template.category)
+      : false;
+    if (template && adapt)
+      note(
+        `Template is ${template.category ?? 'uncategorised'}${category ? `, not ${category}` : ''}: its layout and style are adapted to the request`,
+      );
 
-    // 2. Leaders: named catalog leaders, then uploads; with neither, the party's first by rank.
+    // 3. Leaders: named catalog leaders, then uploads; with neither, the party's first by rank.
     const leaderPaths: string[] = [];
     if (row.addLeaders) {
       let catalogLeaders = row.leaderIds.length
@@ -285,7 +369,7 @@ export class CreationsService {
         );
     }
 
-    // 3. Logo: uploaded, named, or the party's default (unless the template's own is to stay).
+    // 4. Logo: uploaded, named, or the party's default (unless the template's own is to stay).
     let logoPath = row.logoPath;
     if (!logoPath && row.logoMode !== 'template') {
       const logo = row.logoId
@@ -303,13 +387,35 @@ export class CreationsService {
         );
     }
 
-    // 4. The engine.
+    // 5. The engine, or the fallback prompt.
     const download = async (path: string) =>
       inspectImage(await this.media.download(path));
+    if (!template) {
+      await this.runFallback({
+        row,
+        type: type!,
+        party,
+        category,
+        options,
+        search,
+        alignment,
+        logoPath,
+        leaderPaths,
+        download,
+        note,
+        spend,
+        started,
+        log,
+        cost: () => costUsd,
+      });
+      return;
+    }
     const [character, reference, uploadedLogo, leaders] = await Promise.all([
-      download(row.characterPath),
+      row.characterPath
+        ? download(row.characterPath)
+        : Promise.resolve(undefined),
       this.media
-        .download(template.mediaPath)
+        .download(template.mediaPath!)
         .then((data) => ({ data, mediaType: template.mimeType })),
       logoPath ? download(logoPath) : Promise.resolve(undefined),
       Promise.all(leaderPaths.map(download)),
@@ -317,7 +423,7 @@ export class CreationsService {
     const chosen: ReferenceRecord = {
       id: template.id,
       fileName: template.sourceName,
-      imageKey: template.mediaPath,
+      imageKey: template.mediaPath!,
       mediaType: template.mimeType,
       width: template.width,
       height: template.height,
@@ -335,6 +441,8 @@ export class CreationsService {
       chosen,
       reference,
       character,
+      adapt,
+      occasion: profile.brief,
       uploadedLogo,
       leaders,
       // Another party's poster loses its party logo (whether searched or chosen by the caller).
@@ -363,7 +471,14 @@ export class CreationsService {
           templateId: template.id,
           party,
           state: row.state ?? search?.query.state ?? null,
-          category: row.category ?? search?.query.category ?? null,
+          category,
+          purpose,
+          mode: 'template',
+          alignment: alignment
+            ? (JSON.parse(
+                JSON.stringify(alignmentSummary(alignment)),
+              ) as Prisma.InputJsonValue)
+            : undefined,
           language: row.language ?? search?.query.language ?? null,
           search: search
             ? (JSON.parse(
@@ -384,6 +499,111 @@ export class CreationsService {
       }),
       this.prisma.posterExtraction.update({
         where: { id: template.id },
+        data: { timesUsed: { increment: 1 } },
+      }),
+    ]);
+  }
+
+  /** No catalog template fits: one of the type's fallback designs is chosen, filled from the request and drawn. */
+  private async runFallback(c: {
+    row: Creation;
+    type: PosterType;
+    party: string | null;
+    category: string | null;
+    options: Omit<CreationRequest, 'character' | 'logo' | 'leaders'>;
+    search: Awaited<ReturnType<TemplateSearchService['search']>> | null;
+    alignment: AlignmentResult | null;
+    logoPath: string | null;
+    leaderPaths: string[];
+    download: (path: string) => ReturnType<typeof inspectImage>;
+    note: (line: string) => void;
+    spend: (cost: number | null | undefined) => void;
+    started: number;
+    log: string[];
+    cost: () => number;
+  }): Promise<void> {
+    const { row, type, note, spend } = c;
+    const designs = await this.prisma.fallbackPrompt.findMany({
+      where: { type, active: true },
+      orderBy: [{ sort: 'asc' }, { createdAt: 'asc' }],
+    });
+    const [character, logo, leaders] = await Promise.all([
+      row.characterPath ? c.download(row.characterPath) : undefined,
+      c.logoPath ? c.download(c.logoPath) : undefined,
+      Promise.all(c.leaderPaths.map(c.download)),
+    ]);
+    const prepared = await this.fallbacks.prepare({
+      prompt: row.prompt,
+      type,
+      designs,
+      language: row.language,
+      party: c.party,
+      assets: {
+        person: Boolean(character),
+        logo: Boolean(logo),
+        leaders: leaders.length,
+      },
+    });
+    spend(prepared.cost);
+    note(
+      `Fallback design: ${prepared.design.name} (about ${prepared.values.occasion}; ${prepared.values.language})`,
+    );
+    const aspect = aspectOf(c.options.aspectRatio, prepared.design.aspectRatio);
+    // The person photo first, then the logo and leaders: the order the prompt numbers them in.
+    const generated = await this.images.generate(
+      'gpt-image',
+      prepared.prompt,
+      [...(character ? [character] : []), ...(logo ? [logo] : []), ...leaders],
+      aspect,
+    );
+    spend(generated.costUsd);
+    const stored = await this.media.upload(
+      `creations/${row.id}/poster.png`,
+      generated.data,
+      generated.mediaType,
+    );
+    note(`Done: $${c.cost().toFixed(3)}`);
+    await this.prisma.$transaction([
+      this.prisma.creation.update({
+        where: { id: row.id },
+        data: {
+          status: 'done',
+          error: null,
+          mode: 'fallback',
+          templateId: null,
+          fallbackPromptId: prepared.design.id,
+          party: c.party,
+          state: row.state ?? c.search?.query.state ?? null,
+          category: c.category,
+          purpose: type,
+          language: row.language ?? prepared.values.language,
+          search: c.search
+            ? (JSON.parse(
+                JSON.stringify(searchSummary(c.search)),
+              ) as Prisma.InputJsonValue)
+            : undefined,
+          alignment: c.alignment
+            ? (JSON.parse(
+                JSON.stringify(alignmentSummary(c.alignment)),
+              ) as Prisma.InputJsonValue)
+            : undefined,
+          resultPath: stored.path,
+          resultMediaId: stored.id,
+          plan: {
+            fallback: {
+              design: prepared.design.name,
+              values: { ...prepared.values },
+              prompt: prepared.prompt,
+            },
+          },
+          log: c.log,
+          costUsd: c.cost(),
+          durationMs: Date.now() - c.started,
+          finishedAt: new Date(),
+        },
+      }),
+      this.prisma.fallbackPrompt.update({
+        where: { id: prepared.design.id },
         data: { timesUsed: { increment: 1 } },
       }),
     ]);
@@ -414,6 +634,7 @@ export class CreationsService {
             mediaPath: true,
           },
         },
+        fallbackPrompt: { select: { id: true, name: true, type: true } },
       },
     });
     if (!row) throw new NotFoundException('Creation not found');
@@ -511,4 +732,20 @@ function searchSummary(
       ({ imageUrl: _url, keywords: _k, summary: _s, ...rest }) => rest,
     ),
   };
+}
+
+/** What a creation keeps of the fit check: the verdicts and the template it chose (none: fallback). */
+function alignmentSummary(alignment: AlignmentResult) {
+  return {
+    chosen: alignment.template?.id ?? null,
+    unchecked: alignment.unchecked,
+    verdicts: alignment.answer?.verdicts ?? [],
+  };
+}
+
+/** The shape asked for when the image model makes it, else the design's own. */
+function aspectOf(asked: string | undefined, design: string): AspectRatio {
+  const known = (value: string | undefined): value is AspectRatio =>
+    (ASPECT_RATIOS as readonly string[]).includes(value ?? '');
+  return known(asked) ? asked : known(design) ? design : '4:5';
 }

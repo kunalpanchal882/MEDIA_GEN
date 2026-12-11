@@ -144,7 +144,7 @@ export class CatalogController {
     };
   }
 
-  /** Stores a batch of posters and queues them; they are extracted one at a time in the background. */
+  /** Stores a batch of posters and queues them; they are extracted 10 at a time in the background. */
   @Post('posters')
   @HttpCode(HttpStatus.ACCEPTED)
   @ApiConsumes('multipart/form-data')

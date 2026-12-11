@@ -304,7 +304,7 @@ const where = (b: Box) =>
 /** The measured placement in words, for the prompt writer and the image model. */
 export function placementInWords(
   placement: Placement,
-  photo: PhotoFacts,
+  photo: PhotoFacts | null,
 ): string {
   const lines: string[] = [];
   placement.figures.forEach((figure, index) => {
@@ -315,7 +315,7 @@ export function placementInWords(
       `Person appearance ${index + 1} (${figure.shot}, ${figure.position}): fills ${where(figure.box)}.${face}`,
     );
   });
-  if (photo.faceHeightShare != null) {
+  if (photo?.faceHeightShare != null) {
     const shot =
       photo.faceHeightShare > 0.3
         ? 'a close-up'

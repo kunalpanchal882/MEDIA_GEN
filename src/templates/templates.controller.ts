@@ -19,6 +19,8 @@ const searchSchema = z.object({
   language: z.string().trim().max(40).optional(),
   aspectRatio: z.string().trim().max(10).optional(),
   addLeaders: z.boolean().optional(),
+  /** A person photo will be given (true) or not (false): templates with, or without, a main person rank higher. */
+  person: z.boolean().optional(),
   strict: z.boolean().optional(),
   limit: z.number().int().min(1).max(50).default(12),
   excludeIds: z.array(z.uuid()).max(200).optional(),

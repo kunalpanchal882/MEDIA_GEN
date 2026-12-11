@@ -151,6 +151,41 @@ describe('rankTemplates', () => {
       ids(rankTemplates(query, candidates, { addLeaders: false }))[0],
     ).toBe('no-spots');
   });
+  it('falls back to Generic designs after the wanted category, before other occasions', () => {
+    const query = interpretQuery('poster', { category: 'News' });
+    const ranked = rankTemplates(query, [
+      template('festive', { category: 'Festive', semantic: 0.9 }),
+      template('generic', { category: 'Generic', semantic: 0.3 }),
+      template('news', { category: 'News', semantic: 0.1 }),
+    ]);
+    expect(ids(ranked)).toEqual(['news', 'generic', 'festive']);
+    expect(ranked[1].fit.category).toBe('unknown');
+  });
+  it('strict keeps Generic designs as a fallback', () => {
+    const query = interpretQuery('poster', { category: 'Birthday' });
+    const ranked = rankTemplates(
+      query,
+      [
+        template('generic', { category: 'Generic' }),
+        template('festive', { category: 'Festive' }),
+      ],
+      { strict: true },
+    );
+    expect(ids(ranked)).toEqual(['generic']);
+  });
+  it('prefers templates with a main person when a photo is given, and without one otherwise', () => {
+    const query = interpretQuery('poster');
+    const candidates = [
+      template('person', { peopleCount: 1 }),
+      template('empty', { peopleCount: 0 }),
+    ];
+    expect(ids(rankTemplates(query, candidates, { person: true }))[0]).toBe(
+      'person',
+    );
+    expect(ids(rankTemplates(query, candidates, { person: false }))[0]).toBe(
+      'empty',
+    );
+  });
   it('keeps only the better of two near-identical designs', () => {
     const ranked = rankTemplates(interpretQuery('poster'), [
       template('a', { semantic: 0.9, embedding: [1, 0, 0] }),

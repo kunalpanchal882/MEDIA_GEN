@@ -37,6 +37,14 @@ import { ImageModelsService } from './image-models.service.js';
               ...chat(config.get('ART_DIRECTOR_MODEL', { infer: true })),
               fallback: 'default',
             },
+            // Short text calls of the creation API: does the found template fit, and the fallback prompt's values.
+            alignment: {
+              ...chat(
+                config.get('ALIGNMENT_MODEL', { infer: true }) ??
+                  config.get('LLM_MODEL', { infer: true }),
+              ),
+              timeout: '60s',
+            },
             // Reads whole posters and writes long prompts: slower than the other calls.
             reference: {
               ...chat(config.get('REFERENCE_MODEL', { infer: true })),
@@ -63,4 +71,3 @@ import { ImageModelsService } from './image-models.service.js';
 export class ModelsModule {}
 
 export const isOpenAIModel = (modelId: string) => /^(gpt-|o\d)/.test(modelId);
-

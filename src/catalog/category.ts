@@ -43,6 +43,17 @@ export const CATEGORIES: [string, ...string[]][] = [
     'श्रद्धांजली',
     'श्रद्धांजलि',
   ],
+  [
+    'News',
+    'news update',
+    'news post',
+    'breaking news',
+    'announcement',
+    'बातमी',
+    'समाचार',
+  ],
+  /** A design with nothing tied to one occasion: adapted to any request (its layout and style kept). */
+  ['Generic', 'general', 'all purpose', 'any occasion', 'universal', 'blank'],
 ];
 
 const fold = (value: string) =>

@@ -22,7 +22,7 @@ export const referenceSchema = z.strictObject({
     .string()
     .nullable()
     .describe(
-      'the category of the poster. Mostly one of: "Festive" (a festival or religious day greeting), "Birthday", "Death Anniversary" (punyatithi, smriti din, shraddhanjali or tribute to someone who has died). When the poster is clearly something else, name it in one or two words in Title Case (e.g. "Jayanti", "Election Campaign", "Congratulations", "Event Invite"). null when it is not clear: do not guess',
+      'the category of the poster. Mostly one of: "Festive" (a festival or religious day greeting), "Birthday", "Death Anniversary" (punyatithi, smriti din, shraddhanjali or tribute to someone who has died), "News" (a news update, announcement or headline post), "Generic" (a design tied to no occasion: no festival, birthday, tribute or news content, so it fits any message). When the poster is clearly something else, name it in one or two words in Title Case (e.g. "Jayanti", "Election Campaign", "Congratulations", "Event Invite"). null when it is not clear: do not guess',
     ),
   occasion: z
     .string()

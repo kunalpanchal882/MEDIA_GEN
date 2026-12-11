@@ -45,6 +45,7 @@ import {
   type LeaderStyle,
 } from './leaders.js';
 import { pasteOverlays } from './overlays.js';
+import { planInstructions } from './plan-instructions.js';
 import {
   figureTargets,
   fitInside,
@@ -122,7 +123,8 @@ export interface Attempt {
 
 /** v2: what was understood about the assets before placing them. */
 export interface AssetUnderstanding {
-  photo: PhotoFacts;
+  /** Null when no person photo is given. */
+  photo: PhotoFacts | null;
   logo: LogoFacts | null;
   described: Assets;
 }
@@ -211,19 +213,22 @@ const checkSchema = z.strictObject({
 export type Check = z.infer<typeof checkSchema>;
 
 const assetsSchema = z.strictObject({
-  person: z.strictObject({
-    shot: z
-      .string()
-      .describe(
-        'how much of the person the photo shows, e.g. head and shoulders, half body, full body',
-      ),
-    facing: z.string().describe('where the face and body turn'),
-    attire: z.string(),
-    expression: z.string(),
-    lighting: z
-      .string()
-      .describe('direction, softness and colour of the light on the person'),
-  }),
+  person: z
+    .strictObject({
+      shot: z
+        .string()
+        .describe(
+          'how much of the person the photo shows, e.g. head and shoulders, half body, full body',
+        ),
+      facing: z.string().describe('where the face and body turn'),
+      attire: z.string(),
+      expression: z.string(),
+      lighting: z
+        .string()
+        .describe('direction, softness and colour of the light on the person'),
+    })
+    .nullable()
+    .describe('null when no person photo is given'),
   logo: z
     .strictObject({
       description: z.string(),
@@ -237,58 +242,6 @@ const assetsSchema = z.strictObject({
     .describe('one short description per leader photo given'),
 });
 export type Assets = z.infer<typeof assetsSchema>;
-
-/** Added to the brief in v2, where IMAGE 1 is the reference with the logo and leaders already placed. */
-const V2_INSTRUCTIONS = `
-VERSION 2. IMAGE 1 is the reference poster with any added party logo and supporting leaders ALREADY PLACED at
-their final spots, sized from their own proportions and blended in the poster's colours (a kept reference logo is
-simply still in it). The image model gets only IMAGE 1 and IMAGE 2 (the
-person's photo). Write the prompt so that:
-- The logo and leader photos in IMAGE 1 stay exactly where they are, the same size, not redrawn: the poster is
-  designed around them (background flows behind them; a soft shadow or glow is fine, but no ring, outline,
-  circle frame or box around the leaders) and no text, person or figure covers them or touches them. They are pasted again from the originals afterwards.
-- Each appearance of the person follows the measured placement given below: the face box, face size and body box
-  are exact, taken from the reference's own face there, so the person replaces the original at the same scale.
-- The person is lit like the scene (use the scene's light direction and colour, not the photo's), with natural
-  edges, contact shadows and colour grading that match the poster, so they look painted into it, not pasted.
-- The plain variant of the prompt is not used in this version: repeat the main prompt there.`;
-
-/** The "system prompt" of the reference-first flow: how a request and a reference become one image prompt. */
-const PLAN_INSTRUCTIONS = `You are a senior Indian political and festival poster designer writing the brief for an image model.
-The image model receives these images, in this order: IMAGE 1 is the REFERENCE POSTER; IMAGE 2 is a PHOTO of the
-person the new poster is for; then, when given, the PARTY LOGO and the SUPPORTING LEADER photos (their numbers are
-listed in the request). It rebuilds the reference for the new person.
-
-Write the image prompt so that the new poster:
-- Keeps the reference's whole layout and proportions, its background scene, colours and decorations, and every
-  figure's size, crop and position. Describe these concretely from the reference analysis (where things sit and how
-  big), so the image model does not drift.
-- Replaces EVERY appearance of the main person (or the main subject when it is a person) with the person in IMAGE 2:
-  same face, hairstyle, facial hair, skin tone and build, clearly recognisable. Give each appearance its pose, shot
-  and treatment from the reference; choose fitting attire for each (their own clothes from IMAGE 2 for one, traditional
-  Indian attire suited to the occasion for another if the reference changes outfits). Say explicitly that nothing of
-  the original person may remain. A deity or painted religious figure stays as it is.
-- Keeps every text block's style exactly (font look, weight, colours and gradients, size, effects, alignment, how
-  words inside a block differ in size or colour) and replaces only the words. List every text in the prompt in
-  quotes, exactly as it must be written, labelled by its block, and say to write no other text.
-- Text content: use the user's words verbatim where given. For other blocks, write short fitting text in the block's
-  language and tone from the request. Rewrite every block specific to the original. Leave out blocks that would need
-  facts the request does not give (phone numbers, ages, dates, venues), credits and contact lines: those areas
-  become background. Never keep the original person's name, numbers or a designer's or company's name.
-- Logos: follow the LOGO DECISION in the request. "keep": the reference's own party logo stays exactly as it is, in
-  its place. "replace" or "add": the given logo image is the party logo, at the stated spot, reproduced EXACTLY as in
-  its image (same shape, colours and text, not redrawn or restyled), and the reference's party logo is gone.
-  "remove": the reference belongs to another party: its party logo, flags and party symbols are all removed and the
-  background continues there. Every
-  other logo (designers, companies, social media marks) is removed and the background continues there.
-- Supporting leaders: follow the LEADERS choice in the request. When leader photos are given, show them small at the
-  top (the reference's leader spots, or the stated corner), each one EXACTLY as in its photo: the same face,
-  expression, glasses, hair and clothes, not redrawn, restyled, aged or beautified, sitting in the poster's colours and
-  light. When the user chose no leaders, remove any leader spots and their people, and continue the background there.
-- Follows poster rules: print-quality and sharp; people photographic and natural, lit like the scene, with soft
-  contact shadows; no text over faces or bodies; margins around text; no watermarks, frames or extra people;
-  spelling matters more than anything in the text, never invent letters (Devanagari matras and conjuncts exactly).
-Also write the plain variant of the prompt (see its field), and fill in the text plan.`;
 
 const CHECK_INSTRUCTIONS = `You check a generated poster. Read every piece of text in the poster and compare it, letter by letter, with the
 expected texts (Devanagari matras and conjuncts included). Say whether the logo is the one given. List anything left
@@ -306,7 +259,12 @@ export interface GenerateParams {
   addLeaders: boolean;
   chosen: ReferenceRecord;
   reference: ImageInput;
-  character: ImageInput & { width: number; height: number };
+  /** The person the poster is for; without one the reference's main person is removed (see planInstructions). */
+  character?: ImageInput & { width: number; height: number };
+  /** Rebuild the reference as it is, or adapt its layout and style to another occasion (Generic templates). */
+  adapt?: boolean;
+  /** The occasion section of the brief (tone, text, what fills a poster without a person), from its purpose. */
+  occasion?: string;
   /** The user's logo, when they have one (the reference's own party logo still wins unless asked otherwise). */
   uploadedLogo?: ImageInput;
   leaders: (ImageInput & { width: number; height: number })[];
@@ -621,6 +579,9 @@ export class PlaygroundService {
 
     // v2: understand the assets, measure where they go, and place the logo and leaders on the reference.
     const v2 = p.version === 'v2';
+    note(
+      `Brief: ${character ? 'person photo given' : 'no person photo (the main person is removed)'}; template ${p.adapt ? 'adapted to the request' : 'rebuilt as it is'}`,
+    );
     let understanding: AssetUnderstanding | undefined;
     let placement: Placement | undefined;
     let draft: ImageInput | undefined;
@@ -632,41 +593,17 @@ export class PlaygroundService {
     if (v2) {
       const [characterFaces, referenceFaces, leaderFaces, described] =
         await Promise.all([
-          this.detect(character),
+          character ? this.detect(character) : Promise.resolve([]),
           this.detect(reference),
           Promise.all(leaders.map((leader) => this.detect(leader))),
-          this.ai.generateObject({
-            model: 'reference',
-            label: 'playground-assets',
-            schema: assetsSchema,
-            schemaName: 'PosterAssets',
-            instructions:
-              'Describe the assets for a poster designer: the person photo, the party logo and the leader photos, in that order.',
-            messages: [
-              {
-                role: 'user',
-                content: [
-                  { type: 'text', text: 'Person photo:' },
-                  toFilePart(character),
-                  ...(logo
-                    ? [
-                        { type: 'text' as const, text: 'Party logo:' },
-                        toFilePart(logo),
-                      ]
-                    : [{ type: 'text' as const, text: 'No logo given.' }]),
-                  ...leaders.flatMap((leader, index) => [
-                    { type: 'text' as const, text: `Leader ${index + 1}:` },
-                    toFilePart(leader),
-                  ]),
-                ],
-              },
-            ],
-          }),
+          this.describeAssets(character, logo, leaders),
         ]);
       spend(described.cost);
       leaderFocus = leaderFaces.map((faces) => faces[0]?.bbox ?? null);
       understanding = {
-        photo: photoFacts(character.width, character.height, characterFaces),
+        photo: character
+          ? photoFacts(character.width, character.height, characterFaces)
+          : null,
         logo: preparedLogo?.facts ?? null,
         described: described.object,
       };
@@ -717,7 +654,10 @@ export class PlaygroundService {
           leaderSlots: set.slots,
           emptySlots: set.emptySlots,
         }),
-        figures: figureTargets(chosen.analysis, referenceFaces),
+        // Without a person there is no one to place: the main person's spots are filled by the brief.
+        figures: character
+          ? figureTargets(chosen.analysis, referenceFaces)
+          : [],
       };
       const draftData = await pasteBlended(reference.data, placement, {
         logo: preparedLogo?.image,
@@ -731,33 +671,36 @@ export class PlaygroundService {
       draft = { data: draftData, mediaType: 'image/png' };
       draftKey = await p.save('draft.png', draftData, 'image/png');
       note(
-        `Assets understood: photo ${understanding.photo.width}×${understanding.photo.height}, face ${understanding.photo.faceHeightShare?.toFixed(2) ?? 'none'} of its height; logo ${preparedLogo ? `${preparedLogo.facts.width}×${preparedLogo.facts.height}, background ${preparedLogo.facts.background}` : 'none'}; ${placement.figures.length} appearance(s), ${placement.figures.filter((f) => f.face).length} with a measured face`,
+        `Assets understood: ${understanding.photo ? `photo ${understanding.photo.width}×${understanding.photo.height}, face ${understanding.photo.faceHeightShare?.toFixed(2) ?? 'none'} of its height` : 'no person photo'}; logo ${preparedLogo ? `${preparedLogo.facts.width}×${preparedLogo.facts.height}, background ${preparedLogo.facts.background}` : 'none'}; ${placement.figures.length} appearance(s), ${placement.figures.filter((f) => f.face).length} with a measured face`,
       );
     }
 
     // 2. Write the image prompt.
+    const person = character ? ['photo of the person'] : [];
+    const numbered = (names: string[]) =>
+      names.map((name, index) => `IMAGE ${index + 1}: ${name}`);
     const numbering = v2
-      ? [
-          'IMAGE 1: reference poster with the logo and leaders (if any) already placed',
-          'IMAGE 2: photo of the person',
-        ]
-      : [
-          'IMAGE 1: reference poster',
-          'IMAGE 2: photo of the person',
-          ...(logo ? ['IMAGE 3: party logo'] : []),
-          ...leaders.map(
-            (_, index) =>
-              `IMAGE ${index + (logo ? 4 : 3)}: supporting leader ${index + 1}`,
-          ),
-        ];
+      ? numbered([
+          'reference poster with the logo and leaders (if any) already placed',
+          ...person,
+        ])
+      : numbered([
+          'reference poster',
+          ...person,
+          ...(logo ? ['party logo'] : []),
+          ...leaders.map((_, index) => `supporting leader ${index + 1}`),
+        ]);
     const planned = await this.ai.generateObject({
       model: 'reference',
       label: 'playground-plan',
       schema: planSchema,
       schemaName: 'PosterPlan',
-      instructions: v2
-        ? PLAN_INSTRUCTIONS + V2_INSTRUCTIONS
-        : PLAN_INSTRUCTIONS,
+      instructions: planInstructions({
+        v2,
+        person: Boolean(character),
+        adapt: Boolean(p.adapt),
+        occasion: p.occasion,
+      }),
       messages: [
         {
           role: 'user',
@@ -794,8 +737,12 @@ export class PlaygroundService {
                 : 'Reference poster:',
             },
             toFilePart(draft ?? reference),
-            { type: 'text', text: 'Photo of the person:' },
-            toFilePart(character),
+            ...(character
+              ? [
+                  { type: 'text' as const, text: 'Photo of the person:' },
+                  toFilePart(character),
+                ]
+              : [{ type: 'text' as const, text: 'No person photo is given.' }]),
           ],
         },
       ],
@@ -831,7 +778,7 @@ export class PlaygroundService {
       const image = { data: poster, mediaType: 'image/png' };
       const [characterFace, leaderFaces, checked, posterFaces] =
         await Promise.all([
-          this.similarity(character, image),
+          character ? this.similarity(character, image) : null,
           Promise.all(
             withOverlays
               ? leaders.map((leader) => this.similarity(leader, image))
@@ -904,18 +851,20 @@ export class PlaygroundService {
       };
       attempts.push(result);
       note(
-        `${label}: person ${characterFace?.toFixed(2) ?? 'not found'}, leaders [${leaderFaces.map((f) => f?.toFixed(2) ?? '-').join(', ')}], text ${checked.object.texts.filter((t) => t.correct).length}/${checked.object.texts.length} right, logo ${checked.object.logo_matches ?? '-'}`,
+        `${label}: person ${character ? (characterFace?.toFixed(2) ?? 'not found') : 'none wanted'}, leaders [${leaderFaces.map((f) => f?.toFixed(2) ?? '-').join(', ')}], text ${checked.object.texts.filter((t) => t.correct).length}/${checked.object.texts.length} right, logo ${checked.object.logo_matches ?? '-'}`,
       );
       return result;
     };
+    // Without a person photo there is no face to recognise.
     const personOk = (a: Attempt) =>
-      (a.faces.character ?? 0) >= CHARACTER_MIN_SIMILARITY;
+      !character || (a.faces.character ?? 0) >= CHARACTER_MIN_SIMILARITY;
 
     // 3. Generate with everything in; once more if the person does not come out as themselves. In v2 the image
     // model sees the draft, and the real logo and leaders are pasted back, blended, at their measured boxes.
+    const photo = character ? [character] : [];
     const inputs = draft
-      ? [draft, character]
-      : [reference, character, ...overlays];
+      ? [draft, ...photo]
+      : [reference, ...photo, ...overlays];
     const post =
       placement && overlays.length
         ? (poster: Buffer) =>
@@ -961,7 +910,7 @@ export class PlaygroundService {
       const pasted = await attempt(
         'poster-pasted',
         plan.image_prompt_plain,
-        [reference, character],
+        [reference, ...photo],
         true,
         (poster) => pasteOverlays(poster, chosen.analysis, { logo, leaders }),
       );
@@ -975,6 +924,47 @@ export class PlaygroundService {
       attempts,
       final,
     };
+  }
+
+  /** A vision model's description of the person photo, logo and leaders; nothing to describe costs nothing. */
+  private async describeAssets(
+    character: ImageInput | undefined,
+    logo: ImageInput | undefined,
+    leaders: ImageInput[],
+  ): Promise<{ object: Assets; cost?: number | null }> {
+    if (!character && !logo && !leaders.length)
+      return { object: { person: null, logo: null, leaders: [] }, cost: 0 };
+    return this.ai.generateObject({
+      model: 'reference',
+      label: 'playground-assets',
+      schema: assetsSchema,
+      schemaName: 'PosterAssets',
+      instructions:
+        'Describe the assets for a poster designer: the person photo, the party logo and the leader photos, in that order.',
+      messages: [
+        {
+          role: 'user',
+          content: [
+            ...(character
+              ? [
+                  { type: 'text' as const, text: 'Person photo:' },
+                  toFilePart(character),
+                ]
+              : [{ type: 'text' as const, text: 'No person photo given.' }]),
+            ...(logo
+              ? [
+                  { type: 'text' as const, text: 'Party logo:' },
+                  toFilePart(logo),
+                ]
+              : [{ type: 'text' as const, text: 'No logo given.' }]),
+            ...leaders.flatMap((leader, index) => [
+              { type: 'text' as const, text: `Leader ${index + 1}:` },
+              toFilePart(leader),
+            ]),
+          ],
+        },
+      ],
+    });
   }
 
   /** Face similarity, or null when the face service finds no face or is unreachable (a test must not die on it). */
